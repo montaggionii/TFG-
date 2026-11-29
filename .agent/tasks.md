@@ -72,9 +72,33 @@
 - [x] **Bypass completo de autenticación en el login SMS/OTP si Twilio no está configurado (AGT-053, renumerada desde AGT-052 al chocar con la sesión concurrente de arriba)** — 2026-11-18: `agent/fidelyfood-autonomous` estaba 19 commits por detrás de `main` (le faltaban login social Google/Apple, acceso por SMS/OTP, canje por QR temporal, reservas y Apple Wallet, fusionados directamente a `main`); `git merge origin/main` con 2 conflictos reales (una sección añadida solo en `main` en `perfil.component.ts`, y dos bloques de tests nuevos insertados en el mismo punto de `UsuarioServiceTest.java` por ambas ramas) — resueltos conservando el contenido de las dos partes, sin descartar nada. El merge rompió además la compilación de `CanjeControllerTest.java` (`CanjeController` cambió de constructor en `main`); corregido actualizando el test. Auditado el código nuevo de login (nunca revisado hasta ahora, mismo criterio que FID-017/018/022): `SocialAuthService` (Google/Apple) verifica de verdad la firma RS256 contra el JWKS del proveedor, el emisor y la audiencia — sólido (el hallazgo de `email_verified` de arriba lo encontró la sesión concurrente, no esta). El login por SMS/OTP no: `SmsSender.enviar()` decidía si el código viajaba en claro en la respuesta de `POST /api/auth/otp/send` (endpoint público, parte del propio flujo de login) mirando solo si `app.sms.provider == "twilio"`. `render.yaml` no define ninguna variable de Twilio, así que si Render no las tiene puestas a mano en el dashboard (no se puede comprobar desde este sandbox), producción ejecuta hoy la rama "sin proveedor" — cualquiera, sin autenticarse, podía pedir un código para el teléfono de cualquier persona, leerlo en su propia respuesta y entrar con el JWT de esa cuenta (o crear una nueva). Mismo patrón que la contraseña de admin por defecto ya corregida (AGT-008). Corregido con una propiedad explícita nueva (`app.sms.dev-expose-code`, por defecto `false`, independiente de si hay proveedor configurado): solo expone el código cuando no hay proveedor **y** esta propiedad se activó a propósito en local. `SmsSenderTest` nuevo (3 tests). **Verificado**: `mvn test -Dtest=SmsSenderTest,OtpServiceTest` → 8/8; `mvn test` completo tras el merge de ambas sesiones → 239/240 (mismo único fallo de siempre, `contextLoads`, sin MySQL real). Detalle completo en `AGENT_TASKS.md` (AGT-053, estado `REVIEW`) y `SECURITY.md` (#31).
 - [x] **`AuthService` (frontend) sin ningún test propio (AGT-061)** — 2026-11-28: al llegar a la rama, una sesión concurrente ya había cerrado el hallazgo que esta sesión también había elegido de forma independiente (`ReservaController`, ver AGT-060 arriba, 11 tests, más completo que el intento propio) — alineada con su commit sin duplicar el trabajo, mismo criterio que AGT-024/025. Con los 15 controladores del backend ya cubiertos y AGT-007/016 bloqueadas por decisión humana, se buscó en otra capa: de los 11 servicios de `core/services/`+`core/auth/` del frontend sin spec, `AuthService` (decodifica el JWT real, decide el rol de sesión, escribe/limpia `localStorage`, en el que `authGuard`/`roleGuard`/`tokenInterceptor` ya cubiertos por AGT-030 confían sin probarlo) era con diferencia el más crítico para la seguridad de sesión. 15 tests nuevos (`auth.service.spec.ts`): `isTokenExpired`/`isAuthenticated` con JWTs reales construidos a mano (sin token, sin `exp`, mal formado, caducado, vigente), `loginUsuario` contra `HttpClientTestingModule` real (3 orígenes de rol, limpieza de sesión previa, persistencia exacta en `localStorage`, sincronización de `GlobalStateService`, un 401 sin `token` no muta nada) y `logout`. Sin hallazgo de seguridad: la decodificación de rol ya cae al backend como única fuente real de autorización. **Verificado en este entorno**: `ng test --browsers=ChromeHeadlessCI --include=auth.service.spec.ts` → 15/15; suite completa → **160/160 SUCCESS** (145+15, 0 regresiones); `npx tsc --noEmit` sin errores; `ng build --configuration production` limpio; `npx playwright test --list` → 27/27 en 14 ficheros, sin cambios. No se tocó backend. Detalle completo en `AGENT_TASKS.md` (AGT-061, estado `REVIEW`).
 
-## Pendiente (por prioridad) — actualizado 2026-11-28
+## Pendiente (por prioridad) — actualizado 2026-11-29
 
-🚨 **Aviso de esta sesión (2026-11-28): el PR #51 sigue sin revisarse — 51 días abierto, ya 61 tareas.**
+🚨 **Aviso de esta sesión (2026-11-29): el PR #51 sigue sin revisarse — 52 días abierto, sigue en 61 tareas.**
+Rama al día con `main` (0 commits de diferencia en ambos sentidos, confirmado con `git merge-base
+--is-ancestor`). Repetidos los audits habituales antes de buscar tarea nueva: `npm audit --omit=dev` → 0
+vulnerabilidades en `agent/`, `access-center/` y `frontend/` (sin cambios); `npm audit` completo en
+`frontend/` (incl. dev) → las mismas 5 moderadas de siempre (`uuid`/`sockjs`/`webpack-dev-server`/
+`@angular-devkit/build-angular`), bloqueadas por el mismo salto de major de Angular pendiente de decisión
+humana; `mvn dependency:tree` confirma `spring-boot-starter-parent` en 3.2.12 y Spring Framework en 6.1.15,
+sin cambios desde AGT-016. El backlog `AGT-xxx` sigue sin ninguna tarea `TODO` real: solo AGT-007 (decisión
+sobre el plan de pago de Aiven) y AGT-016 (salto de major de Spring Boot/Framework), ambas bloqueadas por
+decisión humana explícita, reconfirmado otra vez. Los 10 servicios de frontend sin spec que señaló la
+sesión del 28/11 (`canje`/`compra`/`favorito`/`maps`/`movimiento`/`puntos`/`recompensa`/`reserva`/
+`restaurant`/`wallet`) siguen ahí, de prioridad baja (wrappers delgados de `HttpClient`).
+
+Esta sesión decide, igual que las del 23/11 y 25/11, no buscar un hallazgo nuevo ni añadir otro commit de
+código a una rama que ya lleva 61 tareas y 52 días sin ninguna revisión humana (~84 commits, ~9800 líneas
+sobre `main` según el PR) — seguir ampliándola sin que nadie la revise solo aumenta el riesgo de conflictos
+y el tamaño de lo que haya que leer de una sentada. Esta actualización solo sincroniza esta nota y el
+contador de días del PR #51 con la realidad; no se abre PR nuevo (ninguna tarea de código pendiente que lo
+justifique) ni se toca ningún otro fichero. **Se repite la recomendación, ya con más urgencia**: el PR #51
+incluye vulnerabilidades reales ya corregidas pero todavía activas en producción mientras no se fusione
+(ver el cuerpo del PR para la lista completa) — lo que hace falta ahora no es más código, es que una
+persona lo revise y lo fusione (o lo rechace, o pida dividirlo si el volumen ya es demasiado para una
+sentada).
+
+**Aviso anterior (2026-11-28): el PR #51 sigue sin revisarse — 51 días abierto, ya 61 tareas.**
 Rama al día con `main` (0 commits de diferencia en ambos sentidos). Al llegar, una sesión concurrente
 ya había cerrado **AGT-060** (`ReservaController` sin test propio, 11 tests) — alineada sin duplicar.
 Con los 15 controladores del backend ya cubiertos y los dos únicos `TODO` reales (AGT-007 Aiven, AGT-016
