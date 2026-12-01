@@ -323,6 +323,14 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **No se pudo verificar en este entorno** (requeriría backend/MySQL/frontend reales): una reconexión real de un navegador contra `/api/puntos/{id}/stream` con un backend vivo — el bug y el fix son de concurrencia pura sobre mapas en memoria, ya reproducidos y cubiertos de forma determinista con un `SseEmitter` mockeado, sin necesitar una conexión HTTP/SSE real.
 - **Estado**: corregido en `agent/fidelyfood-autonomous`, pendiente de PR/revisión humana. Ver `AGENT_TASKS.md` (AGT-057).
 
+### 36. `agent/`: vulnerabilidad crítica nueva en `cross-spawn` (dependencia de producción del servidor MCP) — ✅ CORREGIDO
+- **Riesgo**: Crítico según el aviso ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)), pero impacto práctico bajo aquí: el vector es específico de Windows y este servidor corre en Linux en todos los entornos del proyecto.
+- **Ubicación**: `cross-spawn` 7.0.6, dependencia transitiva de `@modelcontextprotocol/sdk@1.32.1` (declarada `^7.0.5`), usada internamente por el SDK para lanzar procesos hijo en el transporte stdio del servidor MCP `fidelyfood` (`agent/src/mcp/server.mjs`).
+- **Problema**: inyección de argumentos al lanzar un archivo `.bat`/`.cmd` a través de `cmd.exe` en Windows. A diferencia de las vulnerabilidades de `frontend/` (siempre `devDependencies`, build-time), esta sí aparece en `npm audit --omit=dev` de `agent/`: el servidor MCP se ejecuta con sus dependencias de producción reales.
+- **Impacto**: nulo en los entornos reales del proyecto (desarrollo, CI, Render — todos Linux); se corrigió de todas formas por severidad crítica del aviso, mismo criterio ya aplicado a `piscina` (#12) sin esperar evidencia de explotación.
+- **Solución**: override en `agent/package.json` (`"overrides": {"cross-spawn": "7.1.2"}`) a la primera versión parcheada, dentro del mismo rango `^7.0.5` que ya declara `@modelcontextprotocol/sdk` — sin tocar la versión del SDK.
+- **Estado**: ✅ corregido en `agent/fidelyfood-autonomous`, pendiente de PR/revisión humana. Ver `AGENT_TASKS.md` (AGT-063).
+
 ## Verificado y correcto (sin acción necesaria)
 
 - Path traversal en `/uploads/**`: protegido correctamente (normalización + comprobación de prefijo).
