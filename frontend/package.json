@@ -75,8 +75,8 @@
   "description": "An Ionic project",
   "overrides": {
     "piscina": "5.3.2",
-    "minimatch": "11.0.4",
-    "glob": "14.0.3",
+    "minimatch": "11.0.10",
+    "glob": "14.0.7",
     "karma": {
       "minimatch": "3.1.5",
       "glob": "7.2.3"
