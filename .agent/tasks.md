@@ -77,20 +77,50 @@
 
 ## Pendiente (por prioridad) — actualizado 2026-12-02
 
-🚨 **Aviso (2026-12-02): el PR #51 sigue sin revisarse — 55 días abierto, ya 65 tareas. Sin cambios desde el aviso de ayer por notificación (2026-12-01); no se repite la notificación hoy por no haber nada nuevo que justifique molestar de nuevo, pero el problema de fondo sigue exactamente igual: vulnerabilidades reales ya corregidas aquí siguen inactivas en producción mientras el PR no se fusione.**
-Rama al día con `main` (0 commits de diferencia). Repetido el barrido habitual de `npm audit` — esta vez en
-`frontend/` con `npm audit` completo (no solo `--omit=dev`), que no se desglosaba por nombre desde AGT-044:
-2 avisos críticos nuevos desde el cierre de AGT-064 (`cross-spawn`, copia distinta de la ya corregida en
-`agent/` por AGT-063) y 2 avisos que afectan directamente a los overrides de `minimatch`/`glob` ya fijados
-por AGT-043/AGT-044. Cerrado como **AGT-065**: `npm audit fix` sin `--force` resolvió `cross-spawn`/`ws`/
-`engine.io`/parte de `terser` dentro de sus rangos ya declarados; los overrides de `minimatch`/`glob` se
-subieron a mano (`11.0.4`→`11.0.10`, `14.0.3`→`14.0.7`, misma serie mayor). `npm audit` (frontend) 35→9
-vulnerabilidades, `npm audit --omit=dev` en 0 antes-después. `ng test` → 175/175 SUCCESS, `ng build
---configuration production` limpio, `npx playwright test --list` → 27/27, `mvn test` (backend, sin tocar)
-sin fallos. Documentado aparte (sin forzarlo) un hallazgo nuevo que requiere decisión humana distinta de
+**Sesión de hoy (2026-12-02):** rama al día con `main` (0 commits de diferencia). `npm audit --omit=dev` en
+`agent/`, `access-center/` y `frontend/` → 0 en los tres, como siempre. Repitiendo el audit completo
+(con devDependencies) de `frontend/`, apareció una vulnerabilidad **crítica** nueva desde el cierre de
+AGT-023: [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), inyección de comandos en
+Windows en `cross-spawn` (rango `>=7.0.0 <7.1.0`, distinto del CVE ya cerrado en `agent/` por AGT-063).
+Cerrada como **AGT-065**: mismo patrón que AGT-063 (override a `cross-spawn@7.1.2` en `frontend/package.json`,
+sin salto de major). De paso se corrigió una cifra de referencia equivocada en las notas de AGT-023/AGT-063
+(decían 15 vulnerabilidades totales en `frontend/`; un `npm ci` limpio desde el lockfile confirma que la
+cifra real siempre fue 35-36, 2 críticas antes de este fix — la de 15 venía de un `node_modules`
+desactualizado en este sandbox, nunca de la rama real; `--omit=dev` sí estaba bien, siempre 0). Verificado:
+comparación antes/después con `npm ci` → 2 críticas→1 (queda `websocket-driver`, ya diferida, exige saltar
+`@angular-devkit/build-angular` a 22.x); diff del lockfile limitado a `cross-spawn` + limpieza inofensiva de
+duplicados de `minimatch` bajo `glob`; `npx tsc --noEmit` sin errores; `ng build --configuration production`
+limpio, mismos warnings preexistentes; `npx playwright test --list` → 27/27. No se tocó backend ni
+`agent/`/`access-center/`, no hizo falta repetir `mvn test`/`npm --prefix agent test`. Detalle completo en
+`AGENT_TASKS.md` (AGT-065, estado `REVIEW`).
+
+**Sesión concurrente, fusionada en el mismo merge (AGT-066, renumerada desde AGT-065 al chocar con la de
+arriba):** llegó al mismo `cross-spawn` por `npm audit fix` (sin override explícito) en vez de fijarlo a
+mano, y al desglosar el resto del `npm audit` completo de `frontend/` encontró dos avisos más que AGT-065 no
+tocó: `minimatch`/`glob` ya fijados por override desde AGT-043/AGT-044 (`11.0.4`/`14.0.3`) resultaron caer
+dentro de avisos publicados después de esas sesiones. Al fusionar, conflicto real (no solo de numeración) en
+`frontend/package.json`: resuelto conservando los tres overrides (`cross-spawn: "7.1.2"` de AGT-065 + `minimatch:
+"11.0.10"`/`glob: "14.0.7"` de AGT-066, subidos a la última versión de su misma serie mayor). `npm audit`
+(frontend) 35→**9** vulnerabilidades tras el merge (1 crítica — `websocket-driver`, ya diferida — 3 altas, 5
+moderadas); `npm audit --omit=dev` en 0 antes-después. Repetida la verificación completa tras el merge: `ng
+test` → 175/175 SUCCESS, `npx tsc --noEmit` sin errores, `ng build --configuration production` limpio, `npx
+playwright test --list` → 27/27, `mvn test -Dtest='!SpringBootTfgApplicationTests'` (backend, sin tocar) sin
+fallos. Documentado aparte (sin forzarlo) un hallazgo nuevo que requiere decisión humana distinta de
 Aiven/Spring: `tar` en `frontend/` solo tiene parche real en una major nueva (`8.x`) que rompe el rango que
-`@capacitor/cli@7.x` declara para su propia dependencia. Las dos únicas `TODO` reales (AGT-007 Aiven,
-AGT-016 Spring Boot/Framework) siguen bloqueadas por decisión humana explícita, sin cambios.
+`@capacitor/cli@7.x` declara para su propia dependencia. Detalle completo en `AGENT_TASKS.md` (AGT-066,
+estado `REVIEW`) y `SECURITY.md` (#38).
+
+El PR #51 sigue abierto desde 2026-10-08 (ahora 55 días, 66 tareas entre las dos sesiones de hoy, CI en
+verde, `mergeable_state: clean`) sin revisión humana. Ya se escaló por notificación directa el 2026-12-01;
+no se repite el aviso hoy para no generar ruido redundante sobre el mismo hecho sin cambios de fondo desde
+ayer — se retoma la próxima vez que haya algo nuevo que justifique avisar otra vez (más vulnerabilidades
+reales, más antigüedad relevante, o directamente que alguien lo revise). Las dos únicas `TODO` reales
+(AGT-007 Aiven, AGT-016 Spring Boot/Framework) siguen bloqueadas por decisión humana explícita. De los 9
+servicios de frontend sin spec señalados por AGT-064
+(`canje`/`compra`/`favorito`/`movimiento`/`puntos`/`recompensa`/`reserva`/`restaurant`/`wallet`), sin acción
+esta sesión — se priorizó el hallazgo de seguridad nuevo sobre seguir ampliando cobertura de baja prioridad.
+
+🚨 **Aviso de sesión anterior (2026-12-01): el PR #51 sigue sin revisarse — 54 días abierto, ya 64 tareas. Se ha avisado al usuario por notificación esta vez, no solo en este archivo.**
 Rama al día con `main` (0 commits de diferencia en ambos sentidos, confirmado vía API de GitHub:
 `mergeable_state: clean`, CI en verde en los 3 checks del último commit). Repetido el barrido habitual de
 `npm audit --omit=dev` en `agent/`, `access-center/` y `frontend/` (mismo chequeo que las últimas sesiones,
