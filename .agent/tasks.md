@@ -75,9 +75,35 @@
 - [x] **`agent/`: vulnerabilidad crítica nueva en `cross-spawn`, dependencia de producción del servidor MCP (AGT-063)** — 2026-12-01: rama al día con `main`; AGT-007/016 reconfirmadas bloqueadas por decisión humana. `npm audit --omit=dev` en `agent/` dejó de estar en 0 por primera vez desde AGT-051: aviso crítico en `cross-spawn` 7.0.6 (transitiva de `@modelcontextprotocol/sdk`, usada para lanzar procesos hijo en el transporte stdio) — a diferencia de las vulnerabilidades de `frontend/`, ésta sí cae en la ruta de producción real del servidor MCP, no solo en build-time. Corregido con override a `cross-spawn@7.1.2` en `agent/package.json` (mismo patrón que `piscina`/FID-020), dentro del mismo rango `^7.0.5` que ya declara el SDK, sin tocar su versión. **Verificado**: `npm audit`/`npm audit --omit=dev` en `agent/` → 0 antes-después; `npm --prefix agent test` → 105 tests, 87 passed/0 failed/18 skipped (sin regresión); smoke test del servidor MCP (`node --check` + import real del SDK) sin error; `mvn dependency:tree` confirma Spring sin cambios desde AGT-016. Detalle completo en `AGENT_TASKS.md` (AGT-063, estado `REVIEW`) y `SECURITY.md` (#36). Registrado en `.agent/memory.jsonl` con `addMemory`.
 - [x] **`MapsService` (frontend) sin ningún test propio (AGT-064, renumerada desde AGT-063 al chocar con la sesión concurrente de arriba, que llegó de forma independiente a otro hallazgo real distinto — `cross-spawn` en `agent/`)** — 2026-12-01: rama al día con `main` tras fusionar la sesión concurrente sin conflicto real de código (solo de numeración). De los 10 servicios de frontend sin spec que dejó señalados AGT-061, 9 son wrappers delgados de `HttpClient` sin lógica propia; `MapsService` (225 líneas) es la única excepción real: carga dinámica del script de Google Maps con cacheo, `getCurrentLocation` con fallback de `navigator.geolocation` a la API REST de geolocalización de Google, gestión de un array interno de marcadores, y `geocodeAddress` con su propia resolución/rechazo según el `status` del `Geocoder`. Sin hallazgo de seguridad (no maneja datos de usuario autenticado ni comprobación de rol). 15 tests nuevos (`maps.service.spec.ts`): `loadMapApi` interceptando `document.head.appendChild` para simular `onload`/`onerror` del `<script>` real; `createMap`; `getCurrentLocation` contra `HttpClientTestingModule` real para el fallback (navegador con/sin permiso, sin `geolocation`, fallback que también falla); `addMarker`/`clearMarkers`; `geocodeAddress` (OK/`ZERO_RESULTS`). Dificultad encontrada: Jasmine descarta el objeto que devuelve `callFake` cuando el spy se invoca con `new`, así que el fake de `Geocoder` se reescribió como una función normal (no spy) para que `new` respete el objeto devuelto. **Verificado en este entorno**: `ng test --browsers=ChromeHeadlessCI --include=maps.service.spec.ts` → 15/15; suite completa → **175/175 SUCCESS** (160+15, 0 regresiones); `npx tsc --noEmit` sin errores; `ng build --configuration production` limpio, mismos warnings preexistentes; `npx playwright test --list` → 27/27 en 14 ficheros, sin cambios. No se tocó backend, no hizo falta repetir `mvn test`/`npm --prefix agent test`. Detalle completo en `AGENT_TASKS.md` (AGT-064, estado `REVIEW`).
 
-## Pendiente (por prioridad) — actualizado 2026-12-01
+## Pendiente (por prioridad) — actualizado 2026-12-02
 
-🚨 **Aviso de esta sesión (2026-12-01): el PR #51 sigue sin revisarse — 54 días abierto, ya 64 tareas. Se ha avisado al usuario por notificación esta vez, no solo en este archivo.**
+**Sesión de hoy (2026-12-02):** rama al día con `main` (0 commits de diferencia). `npm audit --omit=dev` en
+`agent/`, `access-center/` y `frontend/` → 0 en los tres, como siempre. Repitiendo el audit completo
+(con devDependencies) de `frontend/`, apareció una vulnerabilidad **crítica** nueva desde el cierre de
+AGT-023: [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), inyección de comandos en
+Windows en `cross-spawn` (rango `>=7.0.0 <7.1.0`, distinto del CVE ya cerrado en `agent/` por AGT-063).
+Cerrada como **AGT-065**: mismo patrón que AGT-063 (override a `cross-spawn@7.1.2` en `frontend/package.json`,
+sin salto de major). De paso se corrigió una cifra de referencia equivocada en las notas de AGT-023/AGT-063
+(decían 15 vulnerabilidades totales en `frontend/`; un `npm ci` limpio desde el lockfile confirma que la
+cifra real siempre fue 35-36, 2 críticas antes de este fix — la de 15 venía de un `node_modules`
+desactualizado en este sandbox, nunca de la rama real; `--omit=dev` sí estaba bien, siempre 0). Verificado:
+comparación antes/después con `npm ci` → 2 críticas→1 (queda `websocket-driver`, ya diferida, exige saltar
+`@angular-devkit/build-angular` a 22.x); diff del lockfile limitado a `cross-spawn` + limpieza inofensiva de
+duplicados de `minimatch` bajo `glob`; `npx tsc --noEmit` sin errores; `ng build --configuration production`
+limpio, mismos warnings preexistentes; `npx playwright test --list` → 27/27. No se tocó backend ni
+`agent/`/`access-center/`, no hizo falta repetir `mvn test`/`npm --prefix agent test`. Detalle completo en
+`AGENT_TASKS.md` (AGT-065, estado `REVIEW`).
+
+El PR #51 sigue abierto desde 2026-10-08 (ahora 55-56 días, 65 tareas, CI en verde, `mergeable_state: clean`)
+sin revisión humana. Ya se escaló por notificación directa el 2026-12-01; no se repite el aviso hoy para no
+generar ruido redundante sobre el mismo hecho sin cambios desde ayer — se retoma la próxima vez que haya algo
+nuevo que justifique avisar otra vez (más vulnerabilidades reales, más antigüedad relevante, o directamente
+que alguien lo revise). Las dos únicas `TODO` reales (AGT-007 Aiven, AGT-016 Spring Boot/Framework) siguen
+bloqueadas por decisión humana explícita. De los 9 servicios de frontend sin spec señalados por AGT-064
+(`canje`/`compra`/`favorito`/`movimiento`/`puntos`/`recompensa`/`reserva`/`restaurant`/`wallet`), sin acción
+esta sesión — se priorizó el hallazgo de seguridad nuevo sobre seguir ampliando cobertura de baja prioridad.
+
+🚨 **Aviso de sesión anterior (2026-12-01): el PR #51 sigue sin revisarse — 54 días abierto, ya 64 tareas. Se ha avisado al usuario por notificación esta vez, no solo en este archivo.**
 Rama al día con `main` (0 commits de diferencia en ambos sentidos, confirmado vía API de GitHub:
 `mergeable_state: clean`, CI en verde en los 3 checks del último commit). Repetido el barrido habitual de
 `npm audit --omit=dev` en `agent/`, `access-center/` y `frontend/` (mismo chequeo que las últimas sesiones,

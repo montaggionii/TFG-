@@ -331,6 +331,15 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **Solución**: override en `agent/package.json` (`"overrides": {"cross-spawn": "7.1.2"}`) a la primera versión parcheada, dentro del mismo rango `^7.0.5` que ya declara `@modelcontextprotocol/sdk` — sin tocar la versión del SDK.
 - **Estado**: ✅ corregido en `agent/fidelyfood-autonomous`, pendiente de PR/revisión humana. Ver `AGENT_TASKS.md` (AGT-063).
 
+### 37. `frontend/`: vulnerabilidad crítica nueva en `cross-spawn` (inyección de comandos en Windows) — ✅ CORREGIDO
+- **Riesgo**: Crítico según el aviso ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), mismo CVE que #36), pero siempre de build-time: nunca aparece en `npm audit --omit=dev` de `frontend/`, que se mantuvo en 0 antes y después.
+- **Ubicación**: `cross-spawn` 7.0.6, dependencia transitiva dentro del árbol de herramientas de build/lint de `frontend/` (distinta instalación de la ya corregida en `agent/` por #36/AGT-063, que usa una versión fuera de este rango desde entonces).
+- **Problema**: mismo vector que #36 — inyección de argumentos al lanzar un `.bat`/`.cmd` vía `cmd.exe` en Windows, en el rango `>=7.0.0 <7.1.0`.
+- **Impacto**: nulo en los entornos reales del proyecto (desarrollo, CI, Vercel — todos Linux); corregido igualmente por severidad crítica del aviso, mismo criterio que #36/#12.
+- **Solución**: override en `frontend/package.json` (`"overrides": {"cross-spawn": "7.1.2"}`, mismo valor exacto que ya usa `agent/package.json`), sin saltar de rama mayor ni afectar a ningún otro paquete.
+- **Nota de proceso**: al verificar este hallazgo se detectó que las notas de cierre de #20 (AGT-023, 2026-10-22) y #36 (AGT-063) citaban 15 vulnerabilidades totales en `frontend/`, cifra que venía de un `node_modules` desactualizado en el sandbox de aquellas sesiones y no de la rama real — un `npm ci` limpio desde el lockfile sin tocar confirma que la cifra real siempre fue 35-36 (2 críticas antes de este fix). `--omit=dev` sí era correcto en todo momento (0 antes y después, nunca afectó a producción).
+- **Estado**: ✅ corregido en `agent/fidelyfood-autonomous`, pendiente de PR/revisión humana. Ver `AGENT_TASKS.md` (AGT-065).
+
 ## Verificado y correcto (sin acción necesaria)
 
 - Path traversal en `/uploads/**`: protegido correctamente (normalización + comprobación de prefijo).
