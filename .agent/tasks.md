@@ -75,7 +75,40 @@
 - [x] **`agent/`: vulnerabilidad crítica nueva en `cross-spawn`, dependencia de producción del servidor MCP (AGT-063)** — 2026-12-01: rama al día con `main`; AGT-007/016 reconfirmadas bloqueadas por decisión humana. `npm audit --omit=dev` en `agent/` dejó de estar en 0 por primera vez desde AGT-051: aviso crítico en `cross-spawn` 7.0.6 (transitiva de `@modelcontextprotocol/sdk`, usada para lanzar procesos hijo en el transporte stdio) — a diferencia de las vulnerabilidades de `frontend/`, ésta sí cae en la ruta de producción real del servidor MCP, no solo en build-time. Corregido con override a `cross-spawn@7.1.2` en `agent/package.json` (mismo patrón que `piscina`/FID-020), dentro del mismo rango `^7.0.5` que ya declara el SDK, sin tocar su versión. **Verificado**: `npm audit`/`npm audit --omit=dev` en `agent/` → 0 antes-después; `npm --prefix agent test` → 105 tests, 87 passed/0 failed/18 skipped (sin regresión); smoke test del servidor MCP (`node --check` + import real del SDK) sin error; `mvn dependency:tree` confirma Spring sin cambios desde AGT-016. Detalle completo en `AGENT_TASKS.md` (AGT-063, estado `REVIEW`) y `SECURITY.md` (#36). Registrado en `.agent/memory.jsonl` con `addMemory`.
 - [x] **`MapsService` (frontend) sin ningún test propio (AGT-064, renumerada desde AGT-063 al chocar con la sesión concurrente de arriba, que llegó de forma independiente a otro hallazgo real distinto — `cross-spawn` en `agent/`)** — 2026-12-01: rama al día con `main` tras fusionar la sesión concurrente sin conflicto real de código (solo de numeración). De los 10 servicios de frontend sin spec que dejó señalados AGT-061, 9 son wrappers delgados de `HttpClient` sin lógica propia; `MapsService` (225 líneas) es la única excepción real: carga dinámica del script de Google Maps con cacheo, `getCurrentLocation` con fallback de `navigator.geolocation` a la API REST de geolocalización de Google, gestión de un array interno de marcadores, y `geocodeAddress` con su propia resolución/rechazo según el `status` del `Geocoder`. Sin hallazgo de seguridad (no maneja datos de usuario autenticado ni comprobación de rol). 15 tests nuevos (`maps.service.spec.ts`): `loadMapApi` interceptando `document.head.appendChild` para simular `onload`/`onerror` del `<script>` real; `createMap`; `getCurrentLocation` contra `HttpClientTestingModule` real para el fallback (navegador con/sin permiso, sin `geolocation`, fallback que también falla); `addMarker`/`clearMarkers`; `geocodeAddress` (OK/`ZERO_RESULTS`). Dificultad encontrada: Jasmine descarta el objeto que devuelve `callFake` cuando el spy se invoca con `new`, así que el fake de `Geocoder` se reescribió como una función normal (no spy) para que `new` respete el objeto devuelto. **Verificado en este entorno**: `ng test --browsers=ChromeHeadlessCI --include=maps.service.spec.ts` → 15/15; suite completa → **175/175 SUCCESS** (160+15, 0 regresiones); `npx tsc --noEmit` sin errores; `ng build --configuration production` limpio, mismos warnings preexistentes; `npx playwright test --list` → 27/27 en 14 ficheros, sin cambios. No se tocó backend, no hizo falta repetir `mvn test`/`npm --prefix agent test`. Detalle completo en `AGENT_TASKS.md` (AGT-064, estado `REVIEW`).
 
-## Pendiente (por prioridad) — actualizado 2026-12-02
+## Pendiente (por prioridad) — actualizado 2026-12-03
+
+**Sesión de hoy (2026-12-03):** rama al día con `main` (0 commits de diferencia). `npm audit`/`npm audit
+--omit=dev` reconfirmados sin cambios en `agent/`/`access-center/`/`frontend/` (9 vulnerabilidades en
+`frontend/`, las mismas de AGT-065/066, 0 en `--omit=dev` en los tres) — nada nuevo que accionar ahí. Las
+dos únicas `TODO` reales (AGT-007 Aiven, AGT-016 Spring Boot/Framework) siguen bloqueadas por decisión
+humana explícita. Releído `ReservaControllerTest.java` para confirmar que el hueco que señalaba el cierre
+de AGT-059 (`mias`/`delRestaurante` vía `AdminReservationDAO` directo) ya quedó cerrado por AGT-060 — sin
+hallazgo, sin acción. Retomada entonces la nota pendiente desde AGT-064/065/066: de los 9 servicios de
+`core/services/` del frontend sin spec, 8 siguen siendo wrappers delgados de `HttpClient`;
+**`PuntosService`** (86 líneas) es la excepción real que esas tres sesiones habían dejado sin tocar por
+priorizar hallazgos de seguridad — además de 8 métodos simples de `HttpClient`, expone `streamPuntos`, que
+abre un `EventSource` nativo y calcula a mano el delta de puntos entre eventos, el mismo mecanismo que
+AGT-057 tuvo que corregir tras una reconexión, sin ningún test que lo fijara. Cerrada como **AGT-067**: 17
+tests nuevos (`puntos.service.spec.ts`) — 9 cubren los métodos de `HttpClient` (URL/verbo/body exactos vía
+`HttpTestingController`) y 8 cubren `streamPuntos` sustituyendo el `EventSource` nativo por un fake mínimo
+en `globalThis` (mismo criterio que `maps.service.spec.ts` con `google.maps.*`): URL con el token
+codificado, primer evento sin `onDelta`, delta positivo/negativo entre dos eventos, mismo saldo sin
+`onDelta`, JSON ilegible ignorado sin lanzar y sin alterar el valor previo, y `onError` llamado en el fallo
+del `EventSource` (sin lanzar si no se proporcionó). Sin hallazgo de seguridad: todos los métodos reciben
+el `usuarioId`/token ya resueltos por quien llama (siempre el cliente autenticado), la autorización real
+sigue en el backend (`PuntosController`, ya cubierto desde AGT-020). **Verificado en este entorno**: `npm
+ci` en `frontend/` (el `node_modules` del sandbox no existía al empezar); `npx ng test
+--browsers=ChromeHeadlessCI --include='**/puntos.service.spec.ts' --watch=false` → 17/17; suite completa →
+**192/192 SUCCESS** (175+17, 0 regresiones); `npx tsc --noEmit` sin errores; `ng build --configuration
+production` limpio, mismos warnings preexistentes de siempre; `npx playwright test --list` → 27/27 en 14
+ficheros, sin cambios. No se tocó backend/`agent`/`access-center`, no hizo falta repetir `mvn test`/`npm
+--prefix agent test`. Detalle completo en `AGENT_TASKS.md` (AGT-067, estado `REVIEW`). Con esto, de los 9
+servicios señalados por AGT-064 solo quedan sin spec los 8 wrappers delgados restantes
+(`canje`/`compra`/`favorito`/`movimiento`/`recompensa`/`reserva`/`restaurant`/`wallet`), prioridad aún más
+baja. El PR #51 sigue abierto desde 2026-10-08 (ahora 56 días, 67 tareas) sin revisión humana — no se repite
+el aviso por notificación hoy (ya escalado el 2026-12-01, sin cambios de fondo desde entonces que lo
+justifiquen de nuevo), pero sigue siendo lo único que falta: una persona que lo revise y fusione (o lo
+divida en trozos más pequeños).
 
 **Sesión de hoy (2026-12-02):** rama al día con `main` (0 commits de diferencia). `npm audit --omit=dev` en
 `agent/`, `access-center/` y `frontend/` → 0 en los tres, como siempre. Repitiendo el audit completo
