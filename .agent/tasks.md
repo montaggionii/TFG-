@@ -722,6 +722,19 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   sin pasar por `ReservaService`) — señalado para una futura sesión. Detalle completo en `AGENT_TASKS.md`
   (AGT-059).
 
+- **AGT-068** (P3, security/dependencias) · `REVIEW` — 2026-12-04: `npm audit` en `frontend/` subió a 9
+  avisos (incluyendo `tar`, alto, 5 CVEs de symlink/path-traversal + DoS de extracción síncrona, rango
+  `<8.0.0`) arrastrado por `@capacitor/cli`/`node-gyp`/`pacote`. A diferencia de los otros 8 avisos (todos
+  transitivos de `@angular-devkit/build-angular`, solo resolubles saltando a Angular 22, decisión humana
+  ya diferida), `tar` tenía parche real disponible sin ese salto — mismo patrón que AGT-043/044/063/065.
+  Override `"tar": "8.1.2"` en `frontend/package.json`. `npm audit` → 9→8 (`tar` desaparece); `npm audit
+  --omit=dev` sigue en 0 (dependencia de build, nunca de producción); `ng build --configuration
+  production`, `npx tsc --noEmit` y `npx playwright test --list` sin cambios. `agent/`/`access-center/`
+  no dependen de `tar`, sin cambios ahí. Detalle completo en `AGENT_TASKS.md` (AGT-068).
+  **Nota sobre el PR #51**: 57 días abierto, 68 tareas, sin revisión humana — ya escalado por notificación
+  el 2026-12-01 (hallazgo más grave: `cross-spawn` crítico en dependencia de producción de `agent/`,
+  AGT-063); sin cambios de fondo desde entonces, no se repite el aviso hoy por este hallazgo rutinario.
+
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
   a "Production" en `fidelyfoodapp.vercel.app` — comprobar la pestaña "Deployments" tras cada fusión que
