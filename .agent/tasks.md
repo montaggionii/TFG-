@@ -721,6 +721,15 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   parte de `ReservaController` que consulta `AdminReservationDAO` directamente (`mias`/`delRestaurante`,
   sin pasar por `ReservaService`) — señalado para una futura sesión. Detalle completo en `AGENT_TASKS.md`
   (AGT-059).
+- **AGT-068** (P3, frontend) · `REVIEW` — 2026-12-04: `CanjeService.validar()` sí tenía lógica propia
+  real (extrae el `canjeId` de `CANJE:<id>:<token>` con `Number(codigo.split(':')[1])` antes de llamar al
+  backend, sin validar el formato) que el cierre de AGT-067 había descartado de un vistazo junto a los
+  otros 7 wrappers delgados de `HttpClient`. `canje.service.spec.ts` nuevo (6 tests): los 4 métodos del
+  servicio contra `HttpTestingController` real, incluido el caso de un código sin el formato esperado
+  (produce `NaN` en la URL en vez de fallar antes — comportamiento fijado tal cual es, no corregido; el
+  backend ya responde con error controlado). `ng test` → 198/198 (6 nuevos, 0 regresiones); `mvn test`
+  sin tocar backend → 295 tests, 294 passed, solo `contextLoads` de siempre sin MySQL real. Detalle
+  completo en `AGENT_TASKS.md` (AGT-068).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -728,10 +737,14 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   toque frontend.
 - Secretos de producción (`APP_JWT_SECRET`, `DB_PASSWORD`) vistos en capturas de la consola de Render:
   rotarlos si alguna captura salió del equipo.
-- `npm ci` en el frontend sigue con 6 vulnerabilidades (0 críticas), desglosadas por primera vez en
-  AGT-018 (2026-10-18) y reducidas a estas 2 tras su cierre (ver arriba): `uuid`/`webpack-dev-middleware`
-  (y sus dependientes `sockjs`/`webpack-dev-server`/`@angular-devkit/build-angular`), ya diferidos desde
-  FID-019/FID-020 — requieren un salto a Angular 21, decisión humana pendiente.
+- `npm ci` en el frontend: 6 vulnerabilidades (0 críticas) desde AGT-065/066 hasta la sesión de AGT-067
+  (2026-12-03); en esta sesión (AGT-068, 2026-12-04) `npm ci` reportó **9 (5 moderate, 3 high, 1
+  critical)** — 3 más y con una crítica nueva, sin investigar a fondo todavía (no era el hallazgo
+  elegido esta vez). Queda para la próxima sesión repetir `npm audit` con el desglose por nombre (mismo
+  criterio que AGT-018/034/037/043/044) antes de asumir que es real: ya pasó antes que un aviso resultara
+  retirado/falso positivo (`braces`, AGT-018). Las 2 ya conocidas de antes (`uuid`/
+  `webpack-dev-middleware`, con `sockjs`/`webpack-dev-server`/`@angular-devkit/build-angular`) siguen
+  diferidas desde FID-019/FID-020 — requieren un salto a Angular 21, decisión humana pendiente.
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU
