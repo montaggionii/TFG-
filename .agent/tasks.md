@@ -743,6 +743,13 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   corregido; el backend ya responde con error controlado). `ng test` → 198/198 (6 nuevos, 0 regresiones);
   `mvn test` sin tocar backend → 295 tests, 294 passed, solo `contextLoads` de siempre sin MySQL real.
   Detalle completo en `AGENT_TASKS.md` (AGT-069).
+- **AGT-070** (P2, security/dependencias) · `REVIEW` — 2026-12-05: `npm audit` en `frontend/` subió de 8 a
+  14 avisos (11 moderate, 2 high, **1 crítica**): 8 CVEs nuevas de DoS en `websocket-driver` (resuelto a
+  `0.7.5` vía `sockjs`/`faye-websocket`, rango afectado `<=0.8.2`). Parche real disponible sin salto de
+  major (mismo patrón que AGT-043/044/063/065/068) — override `"websocket-driver": "0.8.3"`. `npm audit` →
+  13 (12 moderate, 1 high, 0 críticas); `npm audit --omit=dev` sigue en 0 (nunca afectó a producción);
+  `ng build`/`tsc`/`playwright test --list` sin cambios. Detalle completo en `AGENT_TASKS.md` (AGT-070) y
+  `SECURITY.md` (#39).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -750,11 +757,13 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   toque frontend.
 - Secretos de producción (`APP_JWT_SECRET`, `DB_PASSWORD`) vistos en capturas de la consola de Render:
   rotarlos si alguna captura salió del equipo.
-- `npm ci` en el frontend: 6 vulnerabilidades (0 críticas) desde AGT-065/066 hasta la sesión de AGT-067
-  (2026-12-03); subió brevemente a 9 (1 crítica, `tar`) el 2026-12-04, ya corregida el mismo día por
-  AGT-068 (override a `8.1.2`) → 8 (5 moderate, 2 high, 0 críticas). Las restantes (`websocket-driver`,
-  `webpack-dev-server`/`terser`/`uuid`/`sockjs`/`http-proxy-middleware`/`@angular-devkit/build-angular`)
+- `npm ci` en el frontend: 8 vulnerabilidades (0 críticas) tras AGT-070 (2026-12-05). Las restantes
+  (`terser`, `uuid`, `webpack-dev-server`/`webpack-dev-middleware`/`build-webpack`, `sockjs` por `uuid`)
   siguen diferidas desde FID-019/FID-020 — requieren un salto a Angular 22, decisión humana pendiente.
+- **PR #51 sin revisar desde 2026-10-08 (58 días, 70 tareas)**: incluye varias vulnerabilidades de
+  seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
+  AGT-032, AGT-038, AGT-051, AGT-063, entre otras). Escalado por notificación el 2026-12-01 y de nuevo el
+  2026-12-05 (sin respuesta humana todavía) — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`.
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU
