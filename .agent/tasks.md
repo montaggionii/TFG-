@@ -750,6 +750,20 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   13 (12 moderate, 1 high, 0 críticas); `npm audit --omit=dev` sigue en 0 (nunca afectó a producción);
   `ng build`/`tsc`/`playwright test --list` sin cambios. Detalle completo en `AGENT_TASKS.md` (AGT-070) y
   `SECURITY.md` (#39).
+- **AGT-071** (P3, frontend/testing) · `REVIEW` — 2026-12-05 (sesión concurrente a AGT-070: el `push`
+  inicial de esta sesión chocó con el mismo hallazgo de `websocket-driver` ya resuelto en paralelo con un
+  override idéntico; se descartó el commit propio y se buscó un hallazgo distinto, mismo criterio que
+  AGT-011-013/063-065/068-069). `SafeRestaurantImageDirective` (`shared/directives/`), usada en 7 páginas
+  reales del restaurante y del cliente, era la única directiva/pipe del proyecto con lógica propia real
+  (guarda anti-bucle en `onError` para no reescribir el `src` si ya está en el fallback) sin ningún test,
+  tras cubrirse sistemáticamente servicios/controladores desde AGT-046. 6 tests nuevos
+  (`safe-restaurant-image.directive.spec.ts`, con un componente host real, no la directiva instanciada a
+  mano): `ngOnChanges` resuelve la imagen inicial y la vuelve a resolver reiniciando el estado al cambiar
+  `source`; el evento `load` pasa de "cargando" a "cargada"; `onError` usa `imageFallback` si se indicó, o
+  el placeholder del servicio si no; y un segundo `error` ya sobre el fallback no reescribe el `src`
+  (guarda anti-bucle, nunca antes verificada). `ng test` → 204/204 (6 nuevos, 0 regresiones); `tsc`/`ng
+  build`/`playwright test --list` (27/27) sin cambios; sin tocar backend/`agent`/`access-center`. Detalle
+  completo en `AGENT_TASKS.md` (AGT-071).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
