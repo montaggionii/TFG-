@@ -76,7 +76,7 @@ class CanjeServiceTest {
 
     @Test
     void validarConElRestaurantePropietarioMarcaValidado() {
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
         when(canjeDAO.save(canje)).thenReturn(canje);
 
         Canje resultado = canjeService.validar(9L, "CANJE:9:tokensecreto", "resto@test.com");
@@ -87,7 +87,7 @@ class CanjeServiceTest {
 
     @Test
     void validarDesdeOtroRestauranteLanzaAccessDenied() {
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
 
         assertThrows(AccessDeniedException.class,
                 () -> canjeService.validar(9L, "CANJE:9:tokensecreto", "otro@test.com"));
@@ -95,7 +95,7 @@ class CanjeServiceTest {
 
     @Test
     void validarConCodigoIncorrectoLanzaBadRequest() {
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
 
         assertThrows(BadRequestException.class,
                 () -> canjeService.validar(9L, "CANJE:9:otro-token", "resto@test.com"));
@@ -104,7 +104,7 @@ class CanjeServiceTest {
     @Test
     void validarConTokenCaducadoLanzaBadRequest() {
         canje.setTokenExpira(LocalDateTime.now().minusMinutes(1));
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
 
         assertThrows(BadRequestException.class,
                 () -> canjeService.validar(9L, "CANJE:9:tokensecreto", "resto@test.com"));
@@ -114,7 +114,7 @@ class CanjeServiceTest {
     @Test
     void validarCanjeYaValidadoLanzaBadRequest() {
         canje.setEstado("VALIDADO");
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
 
         assertThrows(BadRequestException.class,
                 () -> canjeService.validar(9L, "CANJE:9:tokensecreto", "resto@test.com"));
@@ -122,7 +122,7 @@ class CanjeServiceTest {
 
     @Test
     void cancelarPorElClienteDevuelveLosPuntos() {
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
         when(canjeDAO.save(canje)).thenReturn(canje);
         when(usuarioDAO.save(usuario)).thenReturn(usuario);
 
@@ -136,7 +136,7 @@ class CanjeServiceTest {
 
     @Test
     void cancelarDesdeOtroUsuarioLanzaAccessDenied() {
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
 
         assertThrows(AccessDeniedException.class,
                 () -> canjeService.cancelar(9L, "otro@test.com"));
@@ -145,7 +145,7 @@ class CanjeServiceTest {
     @Test
     void cancelarCanjeYaValidadoLanzaBadRequest() {
         canje.setEstado("VALIDADO");
-        when(canjeDAO.findById(9L)).thenReturn(Optional.of(canje));
+        when(canjeDAO.lockById(9L)).thenReturn(Optional.of(canje));
 
         assertThrows(BadRequestException.class,
                 () -> canjeService.cancelar(9L, "cliente@test.com"));
@@ -154,7 +154,7 @@ class CanjeServiceTest {
 
     @Test
     void validarCanjeInexistenteLanzaNotFound() {
-        when(canjeDAO.findById(99L)).thenReturn(Optional.empty());
+        when(canjeDAO.lockById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> canjeService.validar(99L, "CANJE:99:x", "resto@test.com"));

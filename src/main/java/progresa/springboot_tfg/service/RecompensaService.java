@@ -1,6 +1,7 @@
 package progresa.springboot_tfg.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import progresa.springboot_tfg.dao.RecompensaDAO;
 import progresa.springboot_tfg.entity.Recompensa;
 import progresa.springboot_tfg.exception.ResourceNotFoundException;
@@ -61,9 +62,10 @@ public class RecompensaService {
         recompensaDAO.deleteById(id);
     }
 
+    @Transactional
     public void canjearRecompensa(Long recompensaId, String emailUsuario) {
 
-        Usuario usuario = usuarioDAO.findByEmail(emailUsuario)
+        Usuario usuario = usuarioDAO.lockByEmail(emailUsuario)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Usuario no encontrado"));
 

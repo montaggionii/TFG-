@@ -168,14 +168,22 @@ public class UsuarioService {
             requireOwner(usuario, emailAutenticado);
         }
 
-        usuario.setNombre(actualizado.getNombre());
-        usuario.setEmail(actualizado.getEmail());
-
-        if (actualizado.getPassword() != null) {
-            usuario.setPassword(passwordEncoder.encode(actualizado.getPassword()));
+        if (actualizado.getNombre() != null && !actualizado.getNombre().isBlank()) {
+            usuario.setNombre(actualizado.getNombre().trim());
+        }
+        String email = actualizado.getEmail() == null ? null : actualizado.getEmail().trim();
+        if (email != null && !email.isEmpty() && !email.equalsIgnoreCase(usuario.getEmail())) {
+            if (usuarioDAO.existsByEmailAndIdNot(email, usuario.getId())) {
+                throw new DuplicateResourceException("El email ya está registrado");
+            }
+            usuario.setEmail(email);
         }
 
-        usuario.setPuntos(actualizado.getPuntos());
+        // El saldo de puntos y la contraseña NO se modifican por esta via:
+        //  - puntos: antes el cliente podia fijarse cualquier saldo, y el perfil (que
+        //    reenvia el usuario cacheado) sobrescribia el saldo real con uno antiguo;
+        //    el saldo solo cambia con compras, canjes y premios.
+        //  - contraseña: va por POST /{id}/change-password, que exige la actual.
 
         return toDTO(usuarioDAO.save(usuario));
     }

@@ -2,6 +2,7 @@ package progresa.springboot_tfg.service;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import progresa.springboot_tfg.dao.CanjeDAO;
 import progresa.springboot_tfg.dao.MovimientoPuntosDAO;
@@ -51,8 +52,9 @@ public class CanjeService {
      * El restaurante valida el QR escaneado. Comprueba que la promoción
      * es suya, que el canje está pendiente y que el token no ha caducado.
      */
+    @Transactional
     public Canje validar(Long canjeId, String codigoEscaneado, String emailRestaurante) {
-        Canje canje = canjeDAO.findById(canjeId)
+        Canje canje = canjeDAO.lockById(canjeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Canje no encontrado"));
 
         requirePromotionOwner(canje, emailRestaurante);
@@ -77,14 +79,18 @@ public class CanjeService {
      * Cancelación por el cliente: solo si sigue pendiente. Si el token ya
      * caducó o el cliente se arrepiente, devuelve los puntos.
      */
+    @Transactional
     public Canje cancelar(Long canjeId, String emailUsuario) {
-        Canje canje = canjeDAO.findById(canjeId)
+        // Bloqueo del canje: dos cancelaciones simultaneas no pueden devolver los puntos dos veces
+        Canje canje = canjeDAO.lockById(canjeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Canje no encontrado"));
 
         Usuario usuario = canje.getUsuario();
         if (usuario == null || !usuario.getEmail().equalsIgnoreCase(emailUsuario)) {
             throw new AccessDeniedException("No puedes cancelar el canje de otro usuario");
         }
+        // Saldo con la fila bloqueada: no se pierde si a la vez hay otro canje o una compra
+        usuario = usuarioDAO.lockById(usuario.getId()).orElse(usuario);
         if (!canje.isPendiente()) {
             throw new BadRequestException("Este canje ya no está pendiente");
         }
@@ -93,7 +99,7 @@ public class CanjeService {
         canje.setToken(null);
         canje.setTokenExpira(null);
 
-        usuario.setPuntos(usuario.getPuntos() + canje.getPuntosGastados());
+        usuario.setPuntos(progresa.springboot_tfg.util.Puntos.sumar(usuario.getPuntos(), canje.getPuntosGastados()));
         usuarioDAO.save(usuario);
 
         MovimientoPuntos devolucion = new MovimientoPuntos();

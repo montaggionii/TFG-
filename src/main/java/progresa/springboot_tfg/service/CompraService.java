@@ -1,6 +1,8 @@
 package progresa.springboot_tfg.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import progresa.springboot_tfg.util.Puntos;
 import progresa.springboot_tfg.dao.MovimientoPuntosDAO;
 import progresa.springboot_tfg.dao.RestauranteDAO;
 import progresa.springboot_tfg.dao.UsuarioDAO;
@@ -27,25 +29,23 @@ public class CompraService {
         this.movimientoPuntosDAO = movimientoPuntosDAO;
     }
 
+    @Transactional
     public void registrarCompra(Long usuarioId, double importe, String emailRestaurante) {
-        if (importe <= 0) {
-            throw new BadRequestException("El importe debe ser mayor que cero");
-        }
+        int puntos = Puntos.deImporte(importe); // 1€ = 1 punto
 
-        Usuario usuario = usuarioDAO.findById(usuarioId)
+        Usuario usuario = usuarioDAO.lockById(usuarioId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Usuario no encontrado"));
         Restaurante restaurante = restauranteDAO.findByEmail(emailRestaurante)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Restaurante no encontrado"));
 
-        int puntos = (int) importe; // 1€ = 1 punto
         if (puntos <= 0) {
             throw new BadRequestException("La compra no genera puntos suficientes");
         }
 
         // sumar puntos
-        usuario.setPuntos(usuario.getPuntos() + puntos);
+        usuario.setPuntos(Puntos.sumar(usuario.getPuntos(), puntos));
         usuarioDAO.save(usuario);
 
         // registrar movimiento
