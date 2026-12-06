@@ -765,6 +765,24 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   build`/`playwright test --list` (27/27) sin cambios; sin tocar backend/`agent`/`access-center`. Detalle
   completo en `AGENT_TASKS.md` (AGT-071).
 
+- **AGT-072** (P2, agent/testing) · `REVIEW` — 2026-12-06: con las dos únicas tareas `TODO` del backlog
+  (AGT-007 Aiven, AGT-016 Spring Boot) todavía bloqueadas por decisión humana y sin commits nuevos en
+  `main` ni novedad en `npm audit`/`mvn test`, se auditó `parseEndpoints`/`patternToRegex`
+  (`agent/src/tools/backend.mjs`) — el código que parsea `SecurityConfig.java`/controllers para construir
+  el inventario de seguridad que usan las herramientas de solo lectura `inspect_api`/`inspect_endpoint`,
+  nunca antes auditado ni testeado (mismo tipo de superficie sensible que encontró el bypass real de
+  FID-022, aquí sin hallazgo: el orden de las reglas se preserva igual que Spring Security, el valor por
+  defecto ante ninguna coincidencia es el más restrictivo). 9 tests nuevos
+  (`agent/test/backend-endpoints.test.mjs`): semántica de `patternToRegex` (`/**`, `*` de un segmento,
+  escape de regex), `parseEndpoints` contra un repo sintético (`permitAll`/`hasAuthority`/`authenticated`,
+  valor por defecto seguro, **orden de reglas** — regresión explícita de AGT-054 — y detección de
+  `multipart`), y un test contra el repositorio real que fija el acceso esperado de 5 endpoints sensibles
+  (`top-fans`, `puntos/sorpresa`, `identificar-qr`, login, panel admin). `npm --prefix agent test` →
+  114/96/0/18 (105/87/0/18 ya documentados + 9 nuevos, sin regresión). Sin cambios de producción. Detalle
+  completo en `AGENT_TASKS.md` (AGT-072), que también lista los módulos de `agent/src/tools/` que siguen
+  sin test propio para una futura sesión (`git.mjs`, `github.mjs`, `project.mjs`, `services.mjs`,
+  `skills.mjs`, `terminal.mjs`).
+
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
   a "Production" en `fidelyfoodapp.vercel.app` — comprobar la pestaña "Deployments" tras cada fusión que
