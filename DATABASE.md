@@ -2,6 +2,8 @@
 
 > Generado desde la base de datos del entorno `local` el 2026-10-03 con `npm --prefix agent run docs`. No lo edites a mano.
 
+> ⚠️ **Desfase conocido (revisado contra el código el 2026-12-06):** esta instantánea es anterior a varias entidades. Faltan las tablas `canjes` (entidad `Canje`: `usuario_id`, `promocion_id`, `puntos_gastados`, `fecha`, `estado`, `token`, `token_expira`, `fecha_validacion`) y `favoritos` (entidad `Favorito`: `usuario_id`, `restaurante_id`, `created_at`, única por usuario+restaurante). Las reservas de mesa de cliente ↔ restaurante usan la tabla `admin_reservations`. El enum `role` de la BD no incluye `ROLE_ADMIN`, aunque `Role.java` sí (el admin no se guarda en BD: entra con `FIDELYFOOD_ADMIN_PASSWORD`). Regenerar contra una BD desechable, nunca contra la real.
+
 ## Cómo se gestiona el esquema
 - Motor: MySQL. Local: `proyectoTFG`. Producción: Aiven (plan gratuito: la BD **se apaga sola por inactividad**; ver `DEPLOYMENT.md`).
 - No hay herramienta de migraciones: Hibernate (`spring.jpa.hibernate.ddl-auto=update`) crea tablas y columnas nuevas al arrancar. El esquema se cambia modificando las entidades en `src/main/java/progresa/springboot_tfg/entity/`; nunca se hacen `DROP`/`TRUNCATE`/`ALTER` destructivos sin backup y aprobación.
