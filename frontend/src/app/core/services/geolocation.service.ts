@@ -1,4 +1,4 @@
-import { Injectable, NgZone } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Geolocation, Position } from '@capacitor/geolocation';
 
@@ -35,6 +35,7 @@ const MIN_DISPLACEMENT_METERS = 25;
  */
 @Injectable({ providedIn: 'root' })
 export class GeolocationService {
+  private zone = inject(NgZone);
   private readonly statusSubject = new BehaviorSubject<GeoStatus>('idle');
   private readonly locationSubject = new BehaviorSubject<GeoCoords | null>(null);
 
@@ -44,8 +45,6 @@ export class GeolocationService {
   private watchId: string | null = null;
   private activeSubscribers = 0;
   private lastEmitted: GeoCoords | null = null;
-
-  constructor(private zone: NgZone) {}
 
   get status(): GeoStatus {
     return this.statusSubject.value;

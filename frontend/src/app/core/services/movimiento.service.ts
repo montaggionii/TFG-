@@ -11,8 +11,4 @@ export class MovimientoService {
   getHistorial(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}`);
   }
-
-  crearMovimiento(data: any): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}`, data);
-  }
 }

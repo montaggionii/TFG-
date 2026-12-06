@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Subscription, interval } from 'rxjs';
 import { AgentMockSource } from '../../../core/agent/agent-mock.source';
 import { AgentStateService } from '../../../core/agent/agent-state.service';
@@ -28,17 +28,15 @@ const STATUS_META: Record<AgentStatus, StatusMeta> = {
   styleUrls: ['./agent-widget.component.scss']
 })
 export class AgentWidgetComponent implements OnInit, OnDestroy {
+  private agentState = inject(AgentStateService);
+  private mockSource = inject(AgentMockSource);
+
   state: AgentState = this.agentState.snapshot;
   expanded = false;
   activityOpen = false;
   now = new Date();
 
   private subs = new Subscription();
-
-  constructor(
-    private agentState: AgentStateService,
-    private mockSource: AgentMockSource
-  ) {}
 
   ngOnInit(): void {
     this.subs.add(this.agentState.state$.subscribe(s => (this.state = s)));

@@ -135,7 +135,7 @@
           <div class="modal-header">
             <div class="header-indicator"></div>
             <h3>{{ 'actions.editProfile' | ffTranslate }}</h3>
-            <ion-button fill="clear" (click)="isEditProfileOpen = false">
+            <ion-button fill="clear" (click)="isEditProfileOpen = false" [attr.aria-label]="'common.close' | ffTranslate">
               <ion-icon [icon]="icons.closeOutline"></ion-icon>
             </ion-button>
           </div>
@@ -167,7 +167,7 @@
           <div class="modal-header">
             <div class="header-indicator"></div>
             <h3>{{ 'actions.notifications' | ffTranslate }}</h3>
-            <ion-button fill="clear" (click)="isNotificationsOpen = false">
+            <ion-button fill="clear" (click)="isNotificationsOpen = false" [attr.aria-label]="'common.close' | ffTranslate">
               <ion-icon [icon]="icons.closeOutline"></ion-icon>
             </ion-button>
           </div>
@@ -226,7 +226,7 @@
           <div class="modal-header">
             <div class="header-indicator"></div>
             <h3>{{ 'profile.language.modal.title' | ffTranslate }}</h3>
-            <ion-button fill="clear" (click)="isLanguageOpen = false">
+            <ion-button fill="clear" (click)="isLanguageOpen = false" [attr.aria-label]="'common.close' | ffTranslate">
               <ion-icon [icon]="icons.closeOutline"></ion-icon>
             </ion-button>
           </div>
@@ -264,7 +264,7 @@
           <div class="modal-header">
             <div class="header-indicator"></div>
             <h3>{{ 'profile.appearance.modal.title' | ffTranslate }}</h3>
-            <ion-button fill="clear" (click)="isAppearanceOpen = false">
+            <ion-button fill="clear" (click)="isAppearanceOpen = false" [attr.aria-label]="'common.close' | ffTranslate">
               <ion-icon [icon]="icons.closeOutline"></ion-icon>
             </ion-button>
           </div>
@@ -300,7 +300,7 @@
           <div class="modal-header">
             <div class="header-indicator"></div>
             <h3>{{ 'profile.support.title' | ffTranslate }}</h3>
-            <ion-button fill="clear" (click)="isSupportOpen = false">
+            <ion-button fill="clear" (click)="isSupportOpen = false" [attr.aria-label]="'common.close' | ffTranslate">
               <ion-icon [icon]="icons.closeOutline"></ion-icon>
             </ion-button>
           </div>

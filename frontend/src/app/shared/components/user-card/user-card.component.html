@@ -65,7 +65,7 @@
   <ng-template>
     <div class="modal-glass-container">
       <div class="modal-header">
-        <ion-button fill="clear" (click)="isModalOpen = false">
+        <ion-button fill="clear" (click)="isModalOpen = false" [attr.aria-label]="'common.close' | ffTranslate">
           <ion-icon slot="icon-only" name="close-outline"></ion-icon>
         </ion-button>
       </div>

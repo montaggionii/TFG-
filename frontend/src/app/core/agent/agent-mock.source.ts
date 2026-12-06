@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { AgentEvent } from './agent-event.types';
 import { AgentStateService } from './agent-state.service';
 
@@ -24,10 +24,9 @@ function iso(): string {
  */
 @Injectable({ providedIn: 'root' })
 export class AgentMockSource {
+  private agentState = inject(AgentStateService);
   private timers: ReturnType<typeof setTimeout>[] = [];
   private running = false;
-
-  constructor(private agentState: AgentStateService) {}
 
   start(): void {
     if (this.running) return;

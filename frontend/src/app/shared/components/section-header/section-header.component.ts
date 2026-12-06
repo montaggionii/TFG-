@@ -10,7 +10,8 @@ import { IonicModule } from '@ionic/angular';
         <h3 class="section-title">{{ title }}</h3>
         <p *ngIf="subtitle" class="sub-label">{{ subtitle }}</p>
       </div>
-      <span *ngIf="actionText" class="action-link tap-effect" (click)="onAction.emit()">
+      <span *ngIf="actionText" class="action-link tap-effect" role="button" tabindex="0"
+            (click)="action.emit()" (keydown.enter)="action.emit()" (keydown.space)="$event.preventDefault(); action.emit()">
         {{ actionText }}
       </span>
     </div>
@@ -55,5 +56,5 @@ export class SectionHeaderComponent {
   @Input() title: string = '';
   @Input() subtitle: string = '';
   @Input() actionText: string = '';
-  @Output() onAction = new EventEmitter<void>();
+  @Output() action = new EventEmitter<void>();
 }

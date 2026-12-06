@@ -39,6 +39,7 @@ import {
   sparklesOutline,
   trophyOutline
 } from 'ionicons/icons';
+import { interpretarRespuestaCanje } from './canje-resultado';
 
 @Component({
   selector: 'app-restaurante-detalle',
@@ -431,21 +432,22 @@ export class RestauranteDetallePageComponent implements OnInit, OnDestroy {
 
     this.previousPoints = this.ptsRestaurante ?? 0;
 
-    this.promocionService.canjearPromocion(user.id, promo.id).subscribe({
+    this.promocionService.canjearPromocion(promo.id).subscribe({
       next: async (res: any) => {
         await loading.dismiss();
         console.log('[CANJE SUCCESS]', res);
         
-        if (!res || typeof res !== 'object') {
+        const resultado = interpretarRespuestaCanje(res, this.previousPoints, Number(user.puntos ?? 0));
+        if (!resultado) {
           this.errorMessage = this.i18n.instant('restaurant.toast.invalidResponse');
           this.isErrorModalOpen = true;
           return;
         }
 
-        this.voucherCode = res.codigo || `VOU-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+        this.voucherCode = resultado.codigo;
         this.redemptionDate = new Date().toLocaleString(this.i18n.currentLanguage === 'en' ? 'en-US' : this.i18n.currentLanguage);
-        this.ptsRestaurante = Number(res.saldoActual ?? res.saldoRestaurante ?? this.ptsRestaurante ?? 0);
-        this.globalState.updatePuntos(res.saldoGlobal !== undefined ? Number(res.saldoGlobal) : Number(user.puntos ?? 0));
+        this.ptsRestaurante = resultado.saldoRestaurante;
+        this.globalState.updatePuntos(resultado.saldoGlobal);
 
         this.ngZone.run(async () => {
           this.isSuccessModalOpen = true;
@@ -461,7 +463,7 @@ export class RestauranteDetallePageComponent implements OnInit, OnDestroy {
       error: async (err: any) => {
         await loading.dismiss();
         this.ptsRestaurante = this.previousPoints;
-        this.errorMessage = err.error?.message || err.error || this.i18n.instant('restaurant.toast.redeemError');
+        this.errorMessage = err.error?.message || (typeof err.error === 'string' ? err.error : '') || this.i18n.instant('restaurant.toast.redeemError');
         this.isErrorModalOpen = true;
       }
     });

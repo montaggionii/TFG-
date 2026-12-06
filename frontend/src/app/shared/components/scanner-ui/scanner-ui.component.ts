@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, OnDestroy, Input, OnInit, NgZone } from '@angular/core';
+import { Component, EventEmitter, Output, OnDestroy, Input, OnInit, NgZone, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ToastController } from '@ionic/angular';
 import { Html5Qrcode } from 'html5-qrcode';
@@ -163,6 +163,9 @@ export class QrScannerUiComponent implements OnInit, OnDestroy {
   private html5QrCode: Html5Qrcode | null = null;
   private nativeScanner: OptionalBarcodeScanner | null = null;
   private nativeScannerLoadFailed = false;
+  private toastCtrl = inject(ToastController);
+  private ngZone = inject(NgZone);
+
   isScanning = false;
   isCameraReady = false;
   isNativeScanning = false;
@@ -172,11 +175,6 @@ export class QrScannerUiComponent implements OnInit, OnDestroy {
   errorMessage = '';
   errorAdvice = '';
   errorIcon = 'alert-circle-outline';
-
-  constructor(
-    private toastCtrl: ToastController,
-    private ngZone: NgZone
-  ) {}
 
   ngOnInit() {
     if (this.autoStart) {

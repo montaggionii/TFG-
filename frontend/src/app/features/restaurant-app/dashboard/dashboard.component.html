@@ -2,7 +2,7 @@
   <ion-toolbar>
     <ion-title>Centro de Mando</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="cargarDatos()" class="sync-btn">
+      <ion-button (click)="cargarDatos()" class="sync-btn" aria-label="Actualizar">
         <ion-icon slot="icon-only" name="sync-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -170,7 +170,7 @@
           <app-map
             [center]="location"
             [markers]="markers"
-            (onMarkerClick)="onMapMarkerClick($event)">
+            (markerClick)="onMapMarkerClick($event)">
           </app-map>
           <div class="map-info-card" *ngIf="mapInfoCard">
             <button class="close-btn" (click)="mapInfoCard = null">&times;</button>
