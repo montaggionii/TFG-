@@ -237,6 +237,9 @@ export class LoginComponent implements OnInit {
       // Render Free duerme el backend: suele ser el arranque en frío, no la red del usuario
       errorMessage = 'El servidor está despertando (primera conexión del día). Espera un minuto y vuelve a intentarlo.';
       console.error('[NETWORK ERROR] No se pudo alcanzar el backend:', err);
+    } else if (err.status === 403 && err.error?.message) {
+      // Restaurante pendiente de aprobación o dado de baja: el backend explica el motivo
+      errorMessage = err.error.message;
     } else if (err.status === 401 || err.status === 403) {
       errorMessage = '🔑 Credenciales incorrectas. Revisa tu email o teléfono y contraseña.';
       console.warn('[AUTH ERROR] Credenciales rechazadas');

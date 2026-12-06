@@ -102,6 +102,7 @@ public class AdminController {
         response.put("activeBusinesses", base.stream().filter(b -> Boolean.TRUE.equals(b.getActive())).count());
         response.put("inactiveBusinesses", base.stream().filter(b -> !Boolean.TRUE.equals(b.getActive())).count());
         response.put("withCity", base.stream().filter(b -> b.getCiudad() != null && !b.getCiudad().isBlank()).count());
+        response.put("pendingBusinesses", base.stream().filter(this::pendienteDeAprobacion).count());
         return ResponseEntity.ok(response);
     }
 
@@ -163,10 +164,12 @@ public class AdminController {
         Restaurante item = requireBusiness(id);
         String oldData = compactBusiness(item);
         boolean active = bool(data.get("active"));
+        boolean eraPendiente = pendienteDeAprobacion(item);
         item.setActive(active);
         Restaurante saved = restauranteDAO.save(item);
         logEntity(active ? "BUSINESS_ACTIVATED" : "BUSINESS_DEACTIVATED", "BUSINESS", id,
-                active ? "Negocio activado" : "Negocio desactivado", oldData, compactBusiness(saved));
+                active ? (eraPendiente ? "Alta de negocio aprobada" : "Negocio activado") : "Negocio desactivado",
+                oldData, compactBusiness(saved));
         return ResponseEntity.ok(businessDto(saved));
     }
 
@@ -600,10 +603,23 @@ public class AdminController {
                 || contains(item.getDireccion(), q);
     }
 
+    /**
+     * Alta pública que ningún administrador ha revisado todavía: inactivo y sin ningún
+     * cambio de estado registrado (un negocio desactivado por un admin no es "pendiente").
+     */
+    private boolean pendienteDeAprobacion(Restaurante item) {
+        if (Boolean.TRUE.equals(item.getActive()) || Boolean.TRUE.equals(item.getDeleted()) || item.getId() == null) {
+            return false;
+        }
+        return adminLogDAO.findByEntityTypeAndEntityIdOrderByCreatedAtDesc("BUSINESS", item.getId()).stream()
+                .noneMatch(log -> "BUSINESS_ACTIVATED".equals(log.getAction()) || "BUSINESS_DEACTIVATED".equals(log.getAction()));
+    }
+
     private boolean matchesBusinessStatus(Restaurante item, String status) {
         if (status == null || status.isBlank() || "all".equalsIgnoreCase(status)) return true;
         if ("active".equalsIgnoreCase(status)) return Boolean.TRUE.equals(item.getActive());
         if ("inactive".equalsIgnoreCase(status)) return !Boolean.TRUE.equals(item.getActive());
+        if ("pending".equalsIgnoreCase(status)) return pendienteDeAprobacion(item);
         return true;
     }
 
@@ -688,6 +704,7 @@ public class AdminController {
         dto.put("descripcion", item.getDescripcion());
         dto.put("foto", item.getFoto());
         dto.put("active", Boolean.TRUE.equals(item.getActive()));
+        dto.put("pendingApproval", pendienteDeAprobacion(item));
         dto.put("deleted", Boolean.TRUE.equals(item.getDeleted()));
         dto.put("createdAt", item.getCreatedAt());
         dto.put("updatedAt", item.getUpdatedAt());

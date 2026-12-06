@@ -33,6 +33,11 @@
         <strong>{{ inactiveBusinesses }}</strong>
       </article>
       <article>
+        <ion-icon name="hourglass-outline"></ion-icon>
+        <span>Pendientes</span>
+        <strong>{{ pendingBusinesses }}</strong>
+      </article>
+      <article>
         <ion-icon name="location-outline"></ion-icon>
         <span>Con ciudad</span>
         <strong>{{ businessesWithCity }}</strong>
@@ -49,6 +54,7 @@
         <ion-select-option value="all">Todos</ion-select-option>
         <ion-select-option value="active">Activos</ion-select-option>
         <ion-select-option value="inactive">Inactivos</ion-select-option>
+        <ion-select-option value="pending">Pendientes de aprobación</ion-select-option>
       </ion-select>
       <ion-select [(ngModel)]="cityFilter" (ionChange)="applyFilters()" interface="popover" label="Ciudad">
         <ion-select-option value="all">Todas</ion-select-option>
@@ -102,7 +108,7 @@
                   <span>Actualizado: {{ item.updatedAt ? (item.updatedAt | date:'shortDate') : 'Sin fecha' }}</span>
                 </td>
                 <td data-label="Estado">
-                  <span class="status-pill" [class.inactive]="!item.active">{{ item.active ? 'Activo' : 'Inactivo' }}</span>
+                  <span class="status-pill" [class.inactive]="!item.active">{{ item.active ? 'Activo' : item.pendingApproval ? 'Pendiente' : 'Inactivo' }}</span>
                 </td>
                 <td class="actions" data-label="Acciones">
                   <ion-button size="small" fill="clear" (click)="select(item); $event.stopPropagation()">
@@ -122,7 +128,7 @@
               <small>{{ item.ciudad || 'Sin ciudad' }} · {{ item.tipo || 'Sin tipo' }}</small>
             </div>
             <aside>
-              <span class="status-pill" [class.inactive]="!item.active">{{ item.active ? 'Activo' : 'Inactivo' }}</span>
+              <span class="status-pill" [class.inactive]="!item.active">{{ item.active ? 'Activo' : item.pendingApproval ? 'Pendiente' : 'Inactivo' }}</span>
             </aside>
           </article>
         </div>
@@ -185,7 +191,7 @@
             <ion-button fill="outline" (click)="setTab('activity')">Ver movimientos</ion-button>
             <ion-button fill="outline" color="medium" [disabled]="true">Promociones</ion-button>
             <ion-button fill="outline" (click)="toggleActive(selected)">
-              {{ selected.active ? 'Desactivar' : 'Activar' }}
+              {{ selected.active ? 'Desactivar' : selected.pendingApproval ? 'Aprobar' : 'Activar' }}
             </ion-button>
           </div>
         </section>
@@ -263,7 +269,7 @@
             </div>
           </div>
           <ion-button expand="block" fill="outline" (click)="toggleActive(selected)">
-            {{ selected.active ? 'Desactivar negocio' : 'Activar negocio' }}
+            {{ selected.active ? 'Desactivar negocio' : selected.pendingApproval ? 'Aprobar negocio' : 'Activar negocio' }}
           </ion-button>
           <ion-button expand="block" color="danger" (click)="softDelete()">
             <ion-icon name="archive-outline" slot="start"></ion-icon>
