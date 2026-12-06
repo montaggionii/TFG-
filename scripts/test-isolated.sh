@@ -34,7 +34,8 @@ cleanup() {
   # NUNCA el puerto de la BD: en macOS lo escucha com.docker.backend (Docker Desktop), no el contenedor.
   for port in "${PORTS_OWNED[@]:-}"; do
     [ -n "$port" ] || continue; pid="$(listener "$port")"; [ -n "$pid" ] || continue
-    case "$(ps -o comm= -p "$pid" 2>/dev/null)" in *java|*node) kill "$pid" 2>/dev/null ;; esac
+    # "ng serve" renombra su proceso (comm = "ng serve"), no aparece como node
+    case "$(ps -o comm= -p "$pid" 2>/dev/null)" in *java|*node|ng*) kill "$pid" 2>/dev/null ;; esac
   done
   for pid in "${MY_PIDS[@]:-}"; do [ -n "$pid" ] && kill "$pid" 2>/dev/null; done
   [ "$STARTED_CONTAINER" = 1 ] && docker rm -f "$CONTAINER" >/dev/null 2>&1
@@ -45,7 +46,9 @@ trap cleanup EXIT INT TERM
 echo "== Comprobando dependencias y aislamiento"
 command -v node >/dev/null || die "node no encontrado"
 command -v openssl >/dev/null || die "openssl no encontrado"
-JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null)" || die "JDK 17 no encontrado"
+# macOS: /usr/libexec/java_home; Linux: /usr/lib/jvm/java-17-* (o JAVA17_HOME si se define)
+JAVA_HOME="${JAVA17_HOME:-$(/usr/libexec/java_home -v 17 2>/dev/null || ls -d /usr/lib/jvm/java-17-* /usr/lib/jvm/temurin-17* 2>/dev/null | head -1)}"
+[ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ] || die "JDK 17 no encontrado"
 export JAVA_HOME
 for p in $DB_PORT $API_PORT $WEB_PORT; do
   [ -z "$(listener $p)" ] || die "el puerto de pruebas $p ya esta en uso (no se detiene nada ajeno)"
@@ -90,10 +93,10 @@ fi
 
 if [ "$RUN_FRONTEND" = 1 ] || [ "$RUN_E2E" = 1 ]; then
   [ -d "$ROOT/frontend/node_modules" ] || { echo "== npm ci"; (cd "$ROOT/frontend" && npm ci --no-audit --no-fund) > "$REPORTS/npm-ci.log" 2>&1 || die "npm ci fallo (ver $REPORTS/npm-ci.log)"; }
-  CHROME="$(find "$HOME/Library/Caches/ms-playwright" "$HOME/.cache/ms-playwright" -type f \( -name chrome-headless-shell -o -name headless_shell \) 2>/dev/null | head -1)"
+  CHROME="$(find ${PLAYWRIGHT_BROWSERS_PATH:+"$PLAYWRIGHT_BROWSERS_PATH"} "$HOME/Library/Caches/ms-playwright" "$HOME/.cache/ms-playwright" -type f \( -name chrome-headless-shell -o -name headless_shell \) 2>/dev/null | head -1)"
   if [ -z "$CHROME" ]; then
     echo "== Instalando Chromium de Playwright (herramienta ya existente)"; (cd "$ROOT/frontend" && npx playwright install chromium) > "$REPORTS/playwright-install.log" 2>&1
-    CHROME="$(find "$HOME/Library/Caches/ms-playwright" "$HOME/.cache/ms-playwright" -type f \( -name chrome-headless-shell -o -name headless_shell \) 2>/dev/null | head -1)"
+    CHROME="$(find ${PLAYWRIGHT_BROWSERS_PATH:+"$PLAYWRIGHT_BROWSERS_PATH"} "$HOME/Library/Caches/ms-playwright" "$HOME/.cache/ms-playwright" -type f \( -name chrome-headless-shell -o -name headless_shell \) 2>/dev/null | head -1)"
   fi
   [ -n "$CHROME" ] || die "no hay navegador Chromium para las pruebas"
 fi

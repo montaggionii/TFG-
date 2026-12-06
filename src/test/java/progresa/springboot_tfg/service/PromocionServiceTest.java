@@ -165,7 +165,7 @@ class PromocionServiceTest {
         Usuario usuario = new Usuario();
         usuario.setId(42L);
         usuario.setPuntos(10);
-        when(usuarioDAO.findById(42L)).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockById(42L)).thenReturn(Optional.of(usuario));
 
         promocionService.aplicarPromocion(7L, 42L, "mexicanfood@fidelyfood.local");
 
@@ -183,7 +183,7 @@ class PromocionServiceTest {
         Restaurante dueno = restaurante(1L, "mexicanfood@fidelyfood.local");
         Promocion existente = promocionDe(dueno);
         when(promocionDAO.findById(7L)).thenReturn(Optional.of(existente));
-        when(usuarioDAO.findById(99L)).thenReturn(Optional.empty());
+        when(usuarioDAO.lockById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> promocionService.aplicarPromocion(7L, 99L, "mexicanfood@fidelyfood.local"));
@@ -263,7 +263,7 @@ class PromocionServiceTest {
 
     @Test
     void canjearPromocionConUsuarioInexistenteLanzaResourceNotFoundYNoTocaNada() {
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.empty());
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> promocionService.canjearPromocion(7L, "cliente@test.com"));
@@ -275,7 +275,7 @@ class PromocionServiceTest {
         Usuario usuario = new Usuario();
         usuario.setId(42L);
         usuario.setPuntos(100);
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
         when(promocionDAO.findById(7L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
@@ -293,7 +293,7 @@ class PromocionServiceTest {
         Usuario usuario = new Usuario();
         usuario.setId(42L);
         usuario.setPuntos(100);
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
         when(promocionDAO.findById(7L)).thenReturn(Optional.of(ganar));
 
         assertThrows(BadRequestException.class,
@@ -309,7 +309,7 @@ class PromocionServiceTest {
         Usuario usuario = new Usuario();
         usuario.setId(42L);
         usuario.setPuntos(49);
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
         when(promocionDAO.findById(7L)).thenReturn(Optional.of(canjear));
 
         assertThrows(BadRequestException.class,
@@ -326,7 +326,7 @@ class PromocionServiceTest {
         Usuario usuario = new Usuario();
         usuario.setId(42L);
         usuario.setPuntos(50);
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
         when(promocionDAO.findById(7L)).thenReturn(Optional.of(canjear));
         when(canjeDAO.save(any(Canje.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -354,7 +354,7 @@ class PromocionServiceTest {
         Usuario propietarioReal = new Usuario();
         propietarioReal.setId(42L);
         propietarioReal.setPuntos(50);
-        when(usuarioDAO.findByEmail("cliente-real@test.com")).thenReturn(Optional.of(propietarioReal));
+        when(usuarioDAO.lockByEmail("cliente-real@test.com")).thenReturn(Optional.of(propietarioReal));
         when(promocionDAO.findById(7L)).thenReturn(Optional.of(canjear));
         when(canjeDAO.save(any(Canje.class))).thenAnswer(inv -> inv.getArgument(0));
 

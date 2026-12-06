@@ -76,7 +76,7 @@ class CompraServiceTest {
 
     @Test
     void usuarioInexistenteLanzaResourceNotFound() {
-        when(usuarioDAO.findById(1L)).thenReturn(Optional.empty());
+        when(usuarioDAO.lockById(1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> compraService.registrarCompra(1L, 10.0, "mexicanfood@fidelyfood.local"));
@@ -86,7 +86,7 @@ class CompraServiceTest {
     @Test
     void restauranteInexistenteLanzaResourceNotFoundYNoTocaAlUsuario() {
         Usuario usuario = usuario(1L, 0);
-        when(usuarioDAO.findById(1L)).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockById(1L)).thenReturn(Optional.of(usuario));
         when(restauranteDAO.findByEmail("fantasma@fidelyfood.local")).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
@@ -99,7 +99,7 @@ class CompraServiceTest {
     void importeMenorAUnEuroNoGeneraPuntosYLanzaBadRequest() {
         Usuario usuario = usuario(1L, 0);
         Restaurante restaurante = restaurante("mexicanfood@fidelyfood.local");
-        when(usuarioDAO.findById(1L)).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockById(1L)).thenReturn(Optional.of(usuario));
         when(restauranteDAO.findByEmail("mexicanfood@fidelyfood.local")).thenReturn(Optional.of(restaurante));
 
         assertThrows(BadRequestException.class,
@@ -112,7 +112,7 @@ class CompraServiceTest {
     void compraValidaSumaPuntosYRegistraMovimientoGanado() {
         Usuario usuario = usuario(1L, 20);
         Restaurante restaurante = restaurante("mexicanfood@fidelyfood.local");
-        when(usuarioDAO.findById(1L)).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockById(1L)).thenReturn(Optional.of(usuario));
         when(restauranteDAO.findByEmail("mexicanfood@fidelyfood.local")).thenReturn(Optional.of(restaurante));
 
         compraService.registrarCompra(1L, 25.50, "mexicanfood@fidelyfood.local");

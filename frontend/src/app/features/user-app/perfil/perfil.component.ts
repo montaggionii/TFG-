@@ -328,8 +328,8 @@ export class PerfilComponent implements OnInit {
       : this.editData.email;
     if (!emailFinal) return;
 
+    // Solo los campos editables: reenviar el usuario cacheado mandaba también su saldo de puntos
     this.usuarioService.updateUsuario(this.user.id, {
-      ...this.user,
       nombre: this.editData.nombre,
       email: emailFinal
     }).subscribe({
@@ -355,21 +355,27 @@ export class PerfilComponent implements OnInit {
       return;
     }
 
-    if (this.securityData.new.length < 6) {
-      this.showToast('La contraseña debe tener al menos 6 caracteres', 'warning');
+    // Mismo mínimo que el backend (UsuarioService.changePassword)
+    if (this.securityData.new.trim().length < 8) {
+      this.showToast('La contraseña debe tener al menos 8 caracteres', 'warning');
       return;
     }
 
-    this.usuarioService.updateUsuario(this.user.id, {
-      ...this.user,
-      password: this.securityData.new
-    }).subscribe({
+    if (!this.securityData.current) {
+      this.showToast('Introduce tu contraseña actual', 'warning');
+      return;
+    }
+
+    // Endpoint dedicado que verifica la contraseña actual (el PUT de perfil ya no cambia la contraseña)
+    this.usuarioService.changePassword(this.user.id, this.securityData.current, this.securityData.new).subscribe({
       next: () => {
         this.isSecurityOpen = false;
         this.showToast('Contraseña actualizada correctamente', 'success');
-        console.log('[SECURITY ACTION] Password changed');
       },
-      error: () => this.showToast('Error al cambiar la contraseña', 'danger')
+      error: (err) => this.showToast(
+        err?.status === 401 ? 'La contraseña actual no es correcta' : 'Error al cambiar la contraseña',
+        'danger'
+      )
     });
   }
 
