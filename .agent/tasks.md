@@ -764,10 +764,11 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   (guarda anti-bucle, nunca antes verificada). `ng test` → 204/204 (6 nuevos, 0 regresiones); `tsc`/`ng
   build`/`playwright test --list` (27/27) sin cambios; sin tocar backend/`agent`/`access-center`. Detalle
   completo en `AGENT_TASKS.md` (AGT-071).
-
-- **AGT-072** (P2, agent/testing) · `REVIEW` — 2026-12-06: con las dos únicas tareas `TODO` del backlog
-  (AGT-007 Aiven, AGT-016 Spring Boot) todavía bloqueadas por decisión humana y sin commits nuevos en
-  `main` ni novedad en `npm audit`/`mvn test`, se auditó `parseEndpoints`/`patternToRegex`
+- **AGT-072** (P2, agent/testing) · `REVIEW` — 2026-12-06 (sesión concurrente a AGT-073: el `push` inicial
+  de esta sesión chocó con este hallazgo ya resuelto en paralelo con el mismo ID — mismo criterio que
+  AGT-011-013/063-065/068-069/070-071, renumerado mi hallazgo a AGT-073). Con las dos únicas tareas `TODO`
+  del backlog (AGT-007 Aiven, AGT-016 Spring Boot) todavía bloqueadas por decisión humana y sin commits
+  nuevos en `main` ni novedad en `npm audit`/`mvn test`, se auditó `parseEndpoints`/`patternToRegex`
   (`agent/src/tools/backend.mjs`) — el código que parsea `SecurityConfig.java`/controllers para construir
   el inventario de seguridad que usan las herramientas de solo lectura `inspect_api`/`inspect_endpoint`,
   nunca antes auditado ni testeado (mismo tipo de superficie sensible que encontró el bypass real de
@@ -782,6 +783,19 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   completo en `AGENT_TASKS.md` (AGT-072), que también lista los módulos de `agent/src/tools/` que siguen
   sin test propio para una futura sesión (`git.mjs`, `github.mjs`, `project.mjs`, `services.mjs`,
   `skills.mjs`, `terminal.mjs`).
+- **AGT-073** (P2, security/dependencias) · `REVIEW` — 2026-12-06: `npm audit` en `frontend/` seguía
+  listando `http-proxy-middleware@3.0.7` (vía `@angular-devkit/build-angular`/`webpack-dev-server`) con un
+  aviso **high** nuevo (GHSA-hvp5-3mrg-q5hg: caída de `ng serve` con una petición `Upgrade` + TCP RST) más
+  uno moderate ya existente (GHSA-vp89-2qrg-8fwc). Parche real disponible dentro de la misma serie 3.x
+  (`3.0.11`) sin salto de major — pero, a diferencia de AGT-043/044/063/065/068/070, el override se declaró
+  **anidado** bajo `"@angular-devkit/build-angular"` (no global) porque `webpack-dev-server` trae su propia
+  copia directa en la serie 2.x (no afectada) y un override global la habría forzado también a la 3.x. Se
+  comprobó que npm dedupea ambas copias a una sola instancia física de todas formas, y se arrancó
+  `ng serve` de verdad (no solo el build) para confirmar que sigue respondiendo. `npm audit` → 13→12
+  (0 high); `npm audit --omit=dev` sigue en 0; `ng build`/`tsc`/`ng test` (204/204)/`playwright test --list`
+  (27/27) sin cambios; `npm --prefix agent test` (105/105) y `mvn test` (295, 294 passed, solo
+  `contextLoads` de siempre) sin tocar backend/`agent`/`access-center`. Detalle completo en
+  `AGENT_TASKS.md` (AGT-073).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -789,10 +803,11 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   toque frontend.
 - Secretos de producción (`APP_JWT_SECRET`, `DB_PASSWORD`) vistos en capturas de la consola de Render:
   rotarlos si alguna captura salió del equipo.
-- `npm ci` en el frontend: 8 vulnerabilidades (0 críticas) tras AGT-070 (2026-12-05). Las restantes
-  (`terser`, `uuid`, `webpack-dev-server`/`webpack-dev-middleware`/`build-webpack`, `sockjs` por `uuid`)
-  siguen diferidas desde FID-019/FID-020 — requieren un salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (58 días, 70 tareas)**: incluye varias vulnerabilidades de
+- `npm ci` en el frontend: 12 vulnerabilidades (0 críticas, 0 altas) tras AGT-073 (2026-12-06). Las
+  restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
+  `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
+  salto a Angular 22, decisión humana pendiente.
+- **PR #51 sin revisar desde 2026-10-08 (59 días, 73 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, entre otras). Escalado por notificación el 2026-12-01 y de nuevo el
   2026-12-05 (sin respuesta humana todavía) — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`.
