@@ -25,7 +25,7 @@
     </section>
 
     <section class="metric-grid">
-      <article class="metric-card clickable" *ngFor="let metric of metrics" (click)="go(metric.route)">
+      <article class="metric-card clickable" *ngFor="let metric of metrics; trackBy: trackByLabel" (click)="go(metric.route)">
         <ion-icon class="metric-icon" [name]="metric.icon"></ion-icon>
         <span>{{ metric.label }}</span>
         <strong>{{ metric.value }}</strong>

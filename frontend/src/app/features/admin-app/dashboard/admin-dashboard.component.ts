@@ -56,6 +56,10 @@ export class AdminDashboardComponent implements OnInit {
     ];
   }
 
+  trackByLabel(_: number, metric: { label: string }): string {
+    return metric.label;
+  }
+
   go(route: string): void {
     this.router.navigateByUrl(route);
   }
