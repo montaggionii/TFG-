@@ -70,7 +70,7 @@ class RecompensaServiceTest {
 
     @Test
     void canjearConUsuarioInexistenteLanzaResourceNotFoundYNoTocaLaRecompensa() {
-        when(usuarioDAO.findByEmail("fantasma@fidelyfood.local")).thenReturn(Optional.empty());
+        when(usuarioDAO.lockByEmail("fantasma@fidelyfood.local")).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> recompensaService.canjearRecompensa(5L, "fantasma@fidelyfood.local"));
@@ -79,7 +79,7 @@ class RecompensaServiceTest {
 
     @Test
     void canjearConRecompensaInexistenteLanzaResourceNotFound() {
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario(1000)));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario(1000)));
         when(recompensaDAO.findById(5L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
@@ -91,7 +91,7 @@ class RecompensaServiceTest {
     @Test
     void canjearConPuntosInsuficientesLanzaBadRequestYNoRestaNiRegistraNada() {
         Usuario usuario = usuario(10);
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
         when(recompensaDAO.findById(5L)).thenReturn(Optional.of(recompensa(50)));
 
         assertThrows(BadRequestException.class,
@@ -105,7 +105,7 @@ class RecompensaServiceTest {
     void canjearConPuntosSuficientesRestaPuntosYRegistraMovimientoCanjeado() {
         Usuario usuario = usuario(100);
         Recompensa recompensa = recompensa(50);
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
         when(recompensaDAO.findById(5L)).thenReturn(Optional.of(recompensa));
 
         recompensaService.canjearRecompensa(5L, "cliente@test.com");
@@ -123,7 +123,7 @@ class RecompensaServiceTest {
     void canjearConPuntosExactosDejaSaldoEnCeroYPermiteElCanje() {
         Usuario usuario = usuario(50);
         Recompensa recompensa = recompensa(50);
-        when(usuarioDAO.findByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockByEmail("cliente@test.com")).thenReturn(Optional.of(usuario));
         when(recompensaDAO.findById(5L)).thenReturn(Optional.of(recompensa));
 
         recompensaService.canjearRecompensa(5L, "cliente@test.com");

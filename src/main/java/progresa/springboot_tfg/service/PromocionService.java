@@ -1,6 +1,9 @@
 package progresa.springboot_tfg.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import progresa.springboot_tfg.util.Puntos;
+import java.time.LocalDate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.multipart.MultipartFile;
 import progresa.springboot_tfg.dao.CanjeDAO;
@@ -52,6 +55,7 @@ public class PromocionService {
                         new ResourceNotFoundException("Restaurante no encontrado"));
 
         promocion.setRestaurante(restaurante);
+        validarDatos(promocion);
 
         return promocionDAO.save(promocion);
     }
@@ -68,6 +72,7 @@ public class PromocionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurante no encontrado"));
 
         promocion.setRestaurante(restaurante);
+        validarDatos(promocion);
         if (imagen != null && !imagen.isEmpty()) {
             promocion.setImagenUrl(guardarImagenPromocion(imagen));
         }
@@ -86,6 +91,7 @@ public class PromocionService {
         promocion.setFechaInicio(actualizada.getFechaInicio());
         promocion.setFechaFin(actualizada.getFechaFin());
         promocion.setActiva(actualizada.isActiva());
+        validarDatos(promocion);
         if (imagen != null && !imagen.isEmpty()) {
             promocion.setImagenUrl(guardarImagenPromocion(imagen));
         }
@@ -136,6 +142,7 @@ public class PromocionService {
         promocion.setFechaInicio(actualizada.getFechaInicio());
         promocion.setFechaFin(actualizada.getFechaFin());
         promocion.setActiva(actualizada.isActiva());
+        validarDatos(promocion);
 
         return promocionDAO.save(promocion);
     }
@@ -148,21 +155,21 @@ public class PromocionService {
         promocionDAO.delete(promocion);
     }
 
+    @Transactional
     public void aplicarPromocion(Long promocionId, Long usuarioId, String emailRestaurante) {
 
         Promocion promocion = promocionDAO.findById(promocionId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Promoción no encontrada"));
         requirePromotionOwner(promocion, emailRestaurante);
+        requireVigente(promocion);
 
-        Usuario usuario = usuarioDAO.findById(usuarioId)
+        Usuario usuario = usuarioDAO.lockById(usuarioId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Usuario no encontrado"));
 
         // sumar puntos
-        usuario.setPuntos(
-                usuario.getPuntos() + promocion.getPuntosOtorgados()
-        );
+        usuario.setPuntos(Puntos.sumar(usuario.getPuntos(), promocion.getPuntosOtorgados()));
         usuarioDAO.save(usuario);
 
         // registrar movimiento
@@ -183,9 +190,11 @@ public class PromocionService {
      * sobre una Promocion de un restaurante concreto en vez de una
      * Recompensa global.
      */
+    @Transactional
     public Canje canjearPromocion(Long promocionId, String emailUsuario) {
 
-        Usuario usuario = usuarioDAO.findByEmail(emailUsuario)
+        // Bloqueo de la fila del usuario: dos canjes simultaneos no pueden gastar el mismo saldo
+        Usuario usuario = usuarioDAO.lockByEmail(emailUsuario)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Usuario no encontrado"));
 
@@ -196,6 +205,7 @@ public class PromocionService {
         if (!"CANJEAR".equalsIgnoreCase(promocion.getTipo())) {
             throw new BadRequestException("Esta promoción no es de tipo canje");
         }
+        requireVigente(promocion);
 
         if (usuario.getPuntos() < promocion.getPuntosOtorgados()) {
             throw new BadRequestException("Puntos insuficientes para canjear esta promoción");
@@ -226,6 +236,26 @@ public class PromocionService {
         canje.setToken(UUID.randomUUID().toString().replace("-", ""));
         canje.setTokenExpira(LocalDateTime.now().plusMinutes(10));
         return canjeDAO.save(canje);
+    }
+
+    /** Una promoción desactivada o fuera de sus fechas no se puede canjear ni aplicar. */
+    private void requireVigente(Promocion promocion) {
+        LocalDate hoy = LocalDate.now();
+        if (!promocion.isActiva()
+                || (promocion.getFechaInicio() != null && hoy.isBefore(promocion.getFechaInicio()))
+                || (promocion.getFechaFin() != null && hoy.isAfter(promocion.getFechaFin()))) {
+            throw new BadRequestException("Esta promoción no está activa");
+        }
+    }
+
+    private void validarDatos(Promocion promocion) {
+        if (promocion.getPuntosOtorgados() < 0) {
+            throw new BadRequestException("Los puntos de la promoción no pueden ser negativos");
+        }
+        if (promocion.getFechaInicio() != null && promocion.getFechaFin() != null
+                && promocion.getFechaFin().isBefore(promocion.getFechaInicio())) {
+            throw new BadRequestException("La fecha de fin no puede ser anterior a la de inicio");
+        }
     }
 
     private void requirePromotionOwner(Promocion promocion, String emailRestaurante) {

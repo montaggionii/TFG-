@@ -52,9 +52,18 @@ public class RestauranteService {
 
     public Restaurante register(RestauranteRegisterRequestDTO dto) {
 
+        if (dto.getEmail() == null || dto.getEmail().isBlank()
+                || dto.getPassword() == null || dto.getPassword().isBlank()
+                || dto.getNombre() == null || dto.getNombre().isBlank()) {
+            throw new BadRequestException("Nombre, email y contraseña son obligatorios");
+        }
+        if (restauranteDAO.findByEmail(dto.getEmail().trim()).isPresent()) {
+            throw new DuplicateResourceException("El email ya está registrado");
+        }
+
         Restaurante restaurante = new Restaurante();
         restaurante.setNombre(dto.getNombre());
-        restaurante.setEmail(dto.getEmail());
+        restaurante.setEmail(dto.getEmail().trim());
         restaurante.setPassword(passwordEncoder.encode(dto.getPassword()));
         restaurante.setDireccion(dto.getDireccion());
         restaurante.setCiudad(dto.getCiudad());
@@ -434,7 +443,13 @@ public class RestauranteService {
         restaurante.setCiudad(actualizado.getCiudad());
         restaurante.setCodigoPostal(actualizado.getCodigoPostal());
         restaurante.setTelefono(actualizado.getTelefono());
-        restaurante.setEmail(actualizado.getEmail());
+        String email = actualizado.getEmail() == null ? null : actualizado.getEmail().trim();
+        if (email != null && !email.isEmpty() && !email.equalsIgnoreCase(restaurante.getEmail())) {
+            if (restauranteDAO.existsByEmailAndIdNot(email, restaurante.getId())) {
+                throw new DuplicateResourceException("El email ya está registrado");
+            }
+            restaurante.setEmail(email);
+        }
         restaurante.setTipo(actualizado.getTipo());
         restaurante.setDescripcion(actualizado.getDescripcion());
         if (actualizado.getLatitud() != null) {

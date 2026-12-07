@@ -74,7 +74,6 @@ export class PerfilComponent implements OnInit {
   esEmailInterno(email: string): boolean {
     return !!email && email.endsWith('@fidelyfood.local');
   }
-  securityData = { current: '', new: '', confirm: '' };
 
   // PREFERENCIAS DE NOTIFICACIONES (Persistencia Local)
   notifPrefs = {
@@ -327,8 +326,8 @@ export class PerfilComponent implements OnInit {
       : this.editData.email;
     if (!emailFinal) return;
 
+    // Solo los campos editables: reenviar el usuario cacheado mandaba también su saldo de puntos
     this.usuarioService.updateUsuario(this.user.id, {
-      ...this.user,
       nombre: this.editData.nombre,
       email: emailFinal
     }).subscribe({

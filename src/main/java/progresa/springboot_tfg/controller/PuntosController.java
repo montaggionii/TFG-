@@ -3,7 +3,9 @@ package progresa.springboot_tfg.controller;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import progresa.springboot_tfg.util.Puntos;
 import io.swagger.v3.oas.annotations.Operation;
 import progresa.springboot_tfg.dao.MovimientoPuntosDAO;
 import progresa.springboot_tfg.dao.PromocionDAO;
@@ -153,10 +155,14 @@ public class PuntosController {
     @Operation(summary = "Reclamar el premio del Pasaporte de Sabor",
             description = "Una vez por usuario: al visitar 3 locales distintos se otorgan 25 puntos de regalo")
     @PostMapping("/{usuarioId}/pasaporte/reclamar")
+    @Transactional
     public ResponseEntity<Map<String, Object>> reclamarPasaporte(
             @PathVariable Long usuarioId,
             Authentication authentication) {
-        Usuario usuario = getOwnedUsuario(usuarioId, authentication);
+        getOwnedUsuario(usuarioId, authentication);
+        // Fila bloqueada: dos peticiones a la vez no pueden cobrar el premio dos veces
+        Usuario usuario = usuarioDAO.lockById(usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
         if (premioPasaporteReclamado(usuario)) {
             throw new BadRequestException("El premio del pasaporte ya se ha reclamado");
         }
@@ -168,7 +174,7 @@ public class PuntosController {
             throw new BadRequestException("Aún no has visitado 3 locales distintos");
         }
         int premio = 25;
-        usuario.setPuntos(usuario.getPuntos() + premio);
+        usuario.setPuntos(Puntos.sumar(usuario.getPuntos(), premio));
         usuarioDAO.save(usuario);
 
         MovimientoPuntos mov = new MovimientoPuntos();
@@ -186,9 +192,11 @@ public class PuntosController {
             description = "Una vez cada 20h: puntos de regalo aleatorios (5-25). Persistente porque " +
                     "queda registrada con motivo interno RULETA_DIA")
     @PostMapping("/sorpresa")
+    @Transactional
     public ResponseEntity<Map<String, Object>> sorpresaDelDia(Authentication authentication) {
         SecurityUtils.requireRole(authentication, "ROLE_USER");
-        Usuario usuario = usuarioDAO.findByEmail(SecurityUtils.email(authentication))
+        // Fila bloqueada: sin esto, N peticiones simultaneas cobraban N sorpresas el mismo dia
+        Usuario usuario = usuarioDAO.lockByEmail(SecurityUtils.email(authentication))
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
         LocalDateTime limite = LocalDateTime.now().minusHours(20);
@@ -200,7 +208,7 @@ public class PuntosController {
         }
 
         int premio = new int[]{5, 5, 10, 10, 15, 25}[(int) (Math.random() * 6)];
-        usuario.setPuntos(usuario.getPuntos() + premio);
+        usuario.setPuntos(Puntos.sumar(usuario.getPuntos(), premio));
         usuarioDAO.save(usuario);
 
         MovimientoPuntos mov = new MovimientoPuntos();
@@ -279,6 +287,7 @@ public class PuntosController {
     }
 
     @PostMapping
+    @Transactional
     public ResponseEntity<Map<String, Object>> sumarPuntos(
             @RequestBody Map<String, Object> data,
             Authentication authentication) {
@@ -290,20 +299,23 @@ public class PuntosController {
         Long usuarioId = longValue(data.get("usuarioId"));
         Long restauranteId = longValue(data.get("restauranteId"));
         double monto = doubleValue(data.get("monto"));
-        int puntos = intValue(data.get("puntos"));
 
         if (usuarioId == null) throw new BadRequestException("Usuario requerido");
         if (restauranteId != null && !restaurante.getId().equals(restauranteId)) {
             throw new AccessDeniedException("No puedes asignar puntos desde otro restaurante");
         }
-        if (monto <= 0 || puntos <= 0) {
-            throw new BadRequestException("Monto y puntos deben ser mayores que cero");
+        // Los puntos los calcula el servidor (1 € = 1 punto, igual que /api/compras):
+        // el campo "puntos" que envía el cliente se ignora, antes permitía asignar
+        // cualquier cantidad (p. ej. 50.000 puntos por una compra de 1 €).
+        int puntos = Puntos.deImporte(monto);
+        if (puntos <= 0) {
+            throw new BadRequestException("La compra no genera puntos suficientes");
         }
 
-        Usuario usuario = usuarioDAO.findById(usuarioId)
+        Usuario usuario = usuarioDAO.lockById(usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
-        usuario.setPuntos(usuario.getPuntos() + puntos);
+        usuario.setPuntos(Puntos.sumar(usuario.getPuntos(), puntos));
         usuarioDAO.save(usuario);
 
         MovimientoPuntos mov = new MovimientoPuntos();
@@ -351,15 +363,6 @@ public class PuntosController {
         }
     }
 
-    private int intValue(Object value) {
-        if (value == null) return 0;
-        if (value instanceof Number number) return number.intValue();
-        try {
-            return Integer.parseInt(String.valueOf(value));
-        } catch (NumberFormatException ex) {
-            return 0;
-        }
-    }
 
     private double doubleValue(Object value) {
         if (value == null) return 0;

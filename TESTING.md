@@ -2,14 +2,21 @@
 
 ## Backend (JUnit + Mockito)
 
-62 tests: **61 unitarios** sin base de datos (Mockito puro, en `src/test/java/progresa/springboot_tfg/{service,security,exception}`: `UsuarioServiceTest`, `RestauranteServiceTest`, `PromocionServiceTest`, `CompraServiceTest`, `RecompensaServiceTest`, `LoginRateLimiterTest`, `GlobalExceptionHandlerTest`) y **1 de integración** (`SpringBootTfgApplicationTests.contextLoads`, carga el contexto completo y necesita una MySQL local accesible).
+128 tests (verificado el 2026-12-06 con JDK 17: `./mvnw -B verify` → 128/128, BUILD SUCCESS):
+
+- **117 unitarios** sin base de datos (Mockito puro, en `src/test/java/progresa/springboot_tfg/{service,security,exception,controller}`), incluido `AuthControllerAdminLoginTest`.
+- **11 de integración** con el contexto completo de Spring sobre **H2 en memoria** (perfil `test`, `src/test/resources/application-test.properties`):
+  - `SpringBootTfgApplicationTests.contextLoads`
+  - `AuthJwtIntegrationTest` (10): registro y login de cliente y restaurante, rol del JWT, credenciales incorrectas → 401, sin token / token de otra clave / token caducado → 401, cliente en rutas de admin o restaurante → 403, login admin sin `FIDELYFOOD_ADMIN_PASSWORD` → 401.
+
+El perfil `test` fija su propio `spring.datasource.*`, así que ningún test necesita MySQL ni puede tocar la BD real aunque exista `DB_URL` en el entorno. H2 tiene `scope test` y no entra en el JAR de producción.
 
 Requiere **JDK 17**: con un JDK por defecto más nuevo (p. ej. 25) Mockito (mocks inline) no puede instrumentar clases y los tests de servicio fallan.
 
 ```bash
 export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-./mvnw test -Dtest='!SpringBootTfgApplicationTests'    # unitarios (sin BD): 61 tests
-set -a && source .env && set +a && ./mvnw test          # todo, incluido el de contexto (necesita MySQL)
+./mvnw test                                   # todo: unitarios + integración sobre H2 (sin MySQL)
+./mvnw test -Dtest='!SpringBootTfgApplicationTests,!AuthJwtIntegrationTest'   # solo unitarios
 ```
 
 Con el Agent Layer: `run_unit_tests` (scope `backend`; autodetecta JDK 17 y devuelve conteos reales) y `run_integration_tests`.
@@ -65,7 +72,7 @@ Tras actualizar `@playwright/test` hay que reinstalar el navegador (`npx playwri
 
 ## Cobertura actual y huecos conocidos
 
-- Backend: 61 tests unitarios de los 5 servicios de negocio principales y de seguridad (rate limiter, manejo de errores); `QrService` y los controllers no tienen test unitario propio (los cubre la capa E2E).
+- Backend: 117 tests unitarios de los servicios de negocio y de seguridad, y 11 de integración (contexto + auth JWT sobre H2); `QrService` y el resto de controllers no tienen test propio (los cubre la capa E2E).
 - Frontend: 2 specs unitarios de Karma; la cobertura real de UI está en Playwright.
 - E2E sin spec todavía (tarea AGT-003): detalle de restaurante y promociones/recompensas del cliente, registro de compras desde el restaurante, historial de actividad del restaurante y funciones del panel admin (solo hay login).
 - Funcionalidad sin implementar y sin test: canje de promociones CANJEAR (`POST /api/canjes`, tarea AGT-002).

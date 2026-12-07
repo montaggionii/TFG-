@@ -168,24 +168,23 @@ public class UsuarioService {
             requireOwner(usuario, emailAutenticado);
         }
 
-        // AGT-040 — mismo chequeo que AdminController.updateClient ya hacía (existsByEmailAndIdNot)
-        // pero que este endpoint de autoedición de perfil nunca tenía: sin él, un cliente podía
-        // mandar el email de otra cuenta ya existente y el único freno era la restricción unique
-        // de la columna en BD, que no se traduce a ninguna excepción controlada aquí -> el cliente
-        // recibía un 500 genérico ("Ha ocurrido un error inesperado") en vez de un 409 claro.
-        if (actualizado.getEmail() != null
-                && usuarioDAO.existsByEmailAndIdNot(actualizado.getEmail(), id)) {
-            throw new DuplicateResourceException("Ya existe otro usuario con ese email");
+        if (actualizado.getNombre() != null && !actualizado.getNombre().isBlank()) {
+            usuario.setNombre(actualizado.getNombre().trim());
+        }
+        String email = actualizado.getEmail() == null ? null : actualizado.getEmail().trim();
+        if (email != null && !email.isEmpty() && !email.equalsIgnoreCase(usuario.getEmail())) {
+            if (usuarioDAO.existsByEmailAndIdNot(email, usuario.getId())) {
+                throw new DuplicateResourceException("El email ya está registrado");
+            }
+            usuario.setEmail(email);
         }
 
-        usuario.setNombre(actualizado.getNombre());
-        usuario.setEmail(actualizado.getEmail());
+        // El saldo de puntos y la contraseña NO se modifican por esta via:
+        //  - puntos: antes el cliente podia fijarse cualquier saldo, y el perfil (que
+        //    reenvia el usuario cacheado) sobrescribia el saldo real con uno antiguo;
+        //    el saldo solo cambia con compras, canjes y premios.
+        //  - contraseña: va por POST /{id}/change-password, que exige la actual.
 
-        // La contraseña nunca se acepta desde este endpoint de edición de perfil: aceptarla
-        // aquí permitía cambiarla sin aportar la contraseña actual, saltándose la verificación
-        // que sí exige el flujo dedicado (changePassword). El saldo de puntos tampoco se acepta
-        // aquí por el mismo motivo: solo puede cambiar a través de los flujos dedicados (compra,
-        // canje, ajuste de administrador), cada uno con su propia validación.
         return toDTO(usuarioDAO.save(usuario));
     }
 

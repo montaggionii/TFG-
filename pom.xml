@@ -91,6 +91,12 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- BD en memoria SOLO para tests (perfil "test"): nunca se usa la MySQL real -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
 
         <!-- Verificación de id_token de Google/Apple (login social, JWKS) -->
         <dependency>
