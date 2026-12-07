@@ -796,6 +796,22 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   (27/27) sin cambios; `npm --prefix agent test` (105/105) y `mvn test` (295, 294 passed, solo
   `contextLoads` de siempre) sin tocar backend/`agent`/`access-center`. Detalle completo en
   `AGENT_TASKS.md` (AGT-073).
+- **AGT-074** (P1, git/security) · `REVIEW` — 2026-12-07: `git merge origin/main` produjo, por primera vez
+  en la vida de esta rutina, **3 conflictos reales** (hasta ahora siempre "sin conflictos"): `main` (`#58`,
+  integridad del saldo de puntos) tocaba exactamente los mismos métodos que tres fixes ya cerrados en esta
+  rama (AGT-054, AGT-040, AGT-032). Resuelto conflicto por conflicto, no con una estrategia automática:
+  conservados **ambos** fixes de `sorpresaDelDia` (el `requireRole` de AGT-054 + el `lockByEmail` de `#58`,
+  que de haberse resuelto tomando solo el lado de `main` habría borrado en silencio la comprobación de rol
+  de AGT-054); tomado el lado de `main` en `UsuarioService.actualizar` (estrictamente más robusto, sin
+  perder el fix de AGT-040); y revertido explícitamente a la resolución de AGT-032 en
+  `perfil.component.ts` (el lado de `main` reintroducía `openSecurity`/`saveSecurity`, código muerto que
+  AGT-032 ya había eliminado a propósito por bypassear el cambio de contraseña real). El propio merge
+  rompió `PuntosControllerTest` (mockeaba `findById` donde `#58` pasó a `lockById`) — arreglado junto con un
+  test obsoleto que verificaba un comportamiento (`puntos` negativo en el body) que `#58` eliminó a
+  propósito. `mvn test` → **314/314 passed** (sin `contextLoads`: `#54` lo sustituyó por un test de
+  integración real sobre H2, ya no necesita MySQL). `ng build`/`tsc`/`ng test` (204/204)/
+  `playwright test --list` (27/27)/`npm --prefix agent test` (96/18/0) sin cambios. Detalle completo en
+  `AGENT_TASKS.md` (AGT-074).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -807,10 +823,14 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (59 días, 73 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (60 días, 74 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, entre otras). Escalado por notificación el 2026-12-01 y de nuevo el
-  2026-12-05 (sin respuesta humana todavía) — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`.
+  2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**: hasta hoy
+  cada fusión de `main` en esta rama era limpia; hoy produjo los primeros conflictos reales, y uno de ellos
+  habría borrado en silencio un fix de seguridad ya cerrado (AGT-054) si se hubiera resuelto de forma
+  automática. Cuanto más siga abierto el PR, más alto el riesgo de que una fusión futura pierda un fix así
+  sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`.
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU

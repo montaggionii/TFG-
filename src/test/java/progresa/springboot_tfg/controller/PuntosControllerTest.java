@@ -206,12 +206,16 @@ class PuntosControllerTest {
     }
 
     @Test
-    void sumarPuntosConPuntosNegativosLanzaBadRequestSinGuardarNada() {
+    void sumarPuntosConMontoQueNoGeneraPuntosSuficientesLanzaBadRequestSinGuardarNada() {
+        // AGT-073/merge con #58: desde ese commit el servidor calcula los puntos a partir
+        // del monto (1€ = 1 punto, truncado a entero); el campo "puntos" que mande el
+        // cliente se ignora por completo. 0,5€ trunca a 0 puntos: BadRequest sin que
+        // monto<=0 (caso ya cubierto por sumarPuntosConMontoCeroLanzaBadRequestSinGuardarNada).
         when(restauranteDAO.findByEmail("restaurante@test.com"))
                 .thenReturn(Optional.of(restaurante(5L, "restaurante@test.com", "Alabroster")));
 
         assertThrows(BadRequestException.class,
-                () -> controller.sumarPuntos(Map.of("usuarioId", 1L, "monto", 10.0, "puntos", -5),
+                () -> controller.sumarPuntos(Map.of("usuarioId", 1L, "monto", 0.5, "puntos", 999),
                         authAs("restaurante@test.com", "ROLE_RESTAURANT")));
 
         verify(usuarioDAO, never()).save(any());
@@ -222,7 +226,7 @@ class PuntosControllerTest {
     void sumarPuntosConUsuarioInexistenteLanzaResourceNotFound() {
         when(restauranteDAO.findByEmail("restaurante@test.com"))
                 .thenReturn(Optional.of(restaurante(5L, "restaurante@test.com", "Alabroster")));
-        when(usuarioDAO.findById(1L)).thenReturn(Optional.empty());
+        when(usuarioDAO.lockById(1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> controller.sumarPuntos(Map.of("usuarioId", 1L, "monto", 10.0, "puntos", 10),
@@ -234,7 +238,7 @@ class PuntosControllerTest {
         Restaurante restaurante = restaurante(5L, "restaurante@test.com", "Alabroster");
         Usuario usuario = usuarioConPuntos(1L, "cliente@test.com", 100);
         when(restauranteDAO.findByEmail("restaurante@test.com")).thenReturn(Optional.of(restaurante));
-        when(usuarioDAO.findById(1L)).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockById(1L)).thenReturn(Optional.of(usuario));
         when(usuarioDAO.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<Map<String, Object>> res = controller.sumarPuntos(
@@ -257,7 +261,7 @@ class PuntosControllerTest {
         Restaurante restaurante = restaurante(5L, "restaurante@test.com", "Alabroster");
         Usuario usuario = usuarioConPuntos(1L, "cliente@test.com", 0);
         when(restauranteDAO.findByEmail("restaurante@test.com")).thenReturn(Optional.of(restaurante));
-        when(usuarioDAO.findById(1L)).thenReturn(Optional.of(usuario));
+        when(usuarioDAO.lockById(1L)).thenReturn(Optional.of(usuario));
         when(usuarioDAO.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
         controller.sumarPuntos(Map.of("usuarioId", 1L, "monto", 10.0, "puntos", 10),
