@@ -201,24 +201,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
-  async reclamarPasaporte() {
-    if (!this.user?.id) return;
-    try {
-      const res = await this.puntosService.reclamarPasaporte(this.user.id).toPromise();
-      this.globalState.setState({ ...this.user, id: this.user.id, puntos: res?.puntos ?? this.user.puntos });
-      this.toastCtrl.create({
-        message: '🌍 ¡Pasaporte completo! +' + (res?.premio ?? 25) + ' puntos',
-        duration: 3500, color: 'success', position: 'top'
-      }).then(t => t.present());
-      if (this.user?.id) {
-        this.puntosService.getResumenFidelidad(this.user.id).subscribe({ next: (r) => this.resumen = r });
-      }
-    } catch (err: any) {
-      this.toastCtrl.create({ message: err?.error?.message || 'No se pudo reclamar', duration: 2500, color: 'danger', position: 'top' })
-        .then(t => t.present());
-    }
-  }
-
   ngOnDestroy() {
     this.puntosSource?.close();
     this.geoSub?.unsubscribe();

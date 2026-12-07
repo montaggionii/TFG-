@@ -136,56 +136,7 @@ public class PuntosController {
         resumen.put("gastoMes", Math.round(gastoMes * 100) / 100.0);
         resumen.put("visitasMes", visitasMes);
 
-        // Pasaporte de sabor: visita N locales distintos para desbloquear premio
-        int PASAPORTE_OBJETIVO = 3;
-        resumen.put("pasaporte", Map.of(
-                "visitados", locales.size(),
-                "objetivo", PASAPORTE_OBJETIVO,
-                "completado", locales.size() >= PASAPORTE_OBJETIVO,
-                "premioReclamado", premioPasaporteReclamado(usuario)
-        ));
         return ResponseEntity.ok(resumen);
-    }
-
-    private boolean premioPasaporteReclamado(Usuario usuario) {
-        return movimientoPuntosDAO.findByUsuario(usuario).stream()
-                .anyMatch(mov -> "PASAPORTE".equals(mov.getMotivoInterno()));
-    }
-
-    @Operation(summary = "Reclamar el premio del Pasaporte de Sabor",
-            description = "Una vez por usuario: al visitar 3 locales distintos se otorgan 25 puntos de regalo")
-    @PostMapping("/{usuarioId}/pasaporte/reclamar")
-    @Transactional
-    public ResponseEntity<Map<String, Object>> reclamarPasaporte(
-            @PathVariable Long usuarioId,
-            Authentication authentication) {
-        getOwnedUsuario(usuarioId, authentication);
-        // Fila bloqueada: dos peticiones a la vez no pueden cobrar el premio dos veces
-        Usuario usuario = usuarioDAO.lockById(usuarioId)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
-        if (premioPasaporteReclamado(usuario)) {
-            throw new BadRequestException("El premio del pasaporte ya se ha reclamado");
-        }
-        long locales = movimientoPuntosDAO.findByUsuario(usuario).stream()
-                .filter(mov -> mov.getPuntos() > 0 && mov.getRestaurante() != null)
-                .map(mov -> mov.getRestaurante().getId())
-                .distinct().count();
-        if (locales < 3) {
-            throw new BadRequestException("Aún no has visitado 3 locales distintos");
-        }
-        int premio = 25;
-        usuario.setPuntos(Puntos.sumar(usuario.getPuntos(), premio));
-        usuarioDAO.save(usuario);
-
-        MovimientoPuntos mov = new MovimientoPuntos();
-        mov.setUsuario(usuario);
-        mov.setPuntos(premio);
-        mov.setTipo("GANADOS");
-        mov.setMotivoInterno("PASAPORTE");
-        mov.setDescripcion("Premio del Pasaporte de Sabor: 3 locales visitados");
-        movimientoPuntosDAO.save(mov);
-
-        return ResponseEntity.ok(Map.of("premio", premio, "puntos", usuario.getPuntos()));
     }
 
     @Operation(summary = "Sorpresa del día",
