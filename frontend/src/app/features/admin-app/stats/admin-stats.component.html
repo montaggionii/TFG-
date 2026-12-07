@@ -17,7 +17,7 @@
     </section>
 
     <section class="admin-metrics">
-      <article *ngFor="let metric of metrics">
+      <article *ngFor="let metric of metrics; trackBy: trackByLabel">
         <ion-icon [name]="metric.icon"></ion-icon>
         <span>{{ metric.label }}</span>
         <strong>{{ metric.value }}</strong>
@@ -30,7 +30,7 @@
           <h2>Clientes registrados por día</h2>
           <span class="soft-badge">Altas</span>
         </div>
-        <div class="bar-row" *ngFor="let item of entries(stats?.clientsByDay)">
+        <div class="bar-row" *ngFor="let item of entries(stats?.clientsByDay); trackBy: trackByKey">
           <span>{{ item.key }}</span>
           <div><i [style.width.%]="(item.value / max(stats?.clientsByDay)) * 100"></i></div>
           <strong>{{ item.value }} <small>{{ percent(item.value, stats?.clientsByDay) }}%</small></strong>
@@ -43,7 +43,7 @@
           <h2>Negocios registrados por día</h2>
           <span class="soft-badge">Locales</span>
         </div>
-        <div class="bar-row" *ngFor="let item of entries(stats?.businessesByDay)">
+        <div class="bar-row" *ngFor="let item of entries(stats?.businessesByDay); trackBy: trackByKey">
           <span>{{ item.key }}</span>
           <div><i [style.width.%]="(item.value / max(stats?.businessesByDay)) * 100"></i></div>
           <strong>{{ item.value }} <small>{{ percent(item.value, stats?.businessesByDay) }}%</small></strong>
@@ -56,7 +56,7 @@
           <h2>Actividad de puntos por día</h2>
           <span class="soft-badge">Movimientos</span>
         </div>
-        <div class="bar-row" *ngFor="let item of entries(stats?.movementsByDay)">
+        <div class="bar-row" *ngFor="let item of entries(stats?.movementsByDay); trackBy: trackByKey">
           <span>{{ item.key }}</span>
           <div><i [style.width.%]="(item.value / max(stats?.movementsByDay)) * 100"></i></div>
           <strong>{{ item.value }} <small>{{ percent(item.value, stats?.movementsByDay) }}%</small></strong>
@@ -69,7 +69,7 @@
           <h2>Reservas por estado</h2>
           <span class="soft-badge">Estados</span>
         </div>
-        <div class="bar-row" *ngFor="let item of entries(stats?.reservationsByStatus)">
+        <div class="bar-row" *ngFor="let item of entries(stats?.reservationsByStatus); trackBy: trackByKey">
           <span>{{ item.key }}</span>
           <div><i [style.width.%]="(item.value / max(stats?.reservationsByStatus)) * 100"></i></div>
           <strong>{{ item.value }} <small>{{ percent(item.value, stats?.reservationsByStatus) }}%</small></strong>
@@ -82,7 +82,7 @@
           <h2>Actividad por negocio</h2>
           <span class="soft-badge">Ranking</span>
         </div>
-        <div class="bar-row" *ngFor="let item of entries(stats?.movementsByRestaurant)">
+        <div class="bar-row" *ngFor="let item of entries(stats?.movementsByRestaurant); trackBy: trackByKey">
           <span>{{ item.key }}</span>
           <div><i [style.width.%]="(item.value / max(stats?.movementsByRestaurant)) * 100"></i></div>
           <strong>{{ item.value }} <small>{{ percent(item.value, stats?.movementsByRestaurant) }}%</small></strong>

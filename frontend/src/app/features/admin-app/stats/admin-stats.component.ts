@@ -51,6 +51,14 @@ export class AdminStatsComponent implements OnInit {
     return Math.round(((Number(itemValue) || 0) / total) * 100);
   }
 
+  trackByLabel(_: number, metric: { label: string }): string {
+    return metric.label;
+  }
+
+  trackByKey(_: number, item: { key: string }): string {
+    return item.key;
+  }
+
   get metrics() {
     return [
       { label: 'Clientes', value: this.stats?.totalClients ?? 0, icon: 'people-outline' },
