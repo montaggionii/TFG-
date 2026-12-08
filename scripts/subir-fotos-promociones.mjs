@@ -3,9 +3,9 @@
 // y la portada si falta. Tu contraseña la escribes tú: se lee de la variable FIDELYFOOD_PASSWORD o se
 // pide por teclado (sin mostrarla). No se guarda ni se imprime en ningún sitio.
 //
-//   node scripts/subir-fotos-promociones.mjs --restaurante mexican --api https://fidelyfood-backend.onrender.com
-//   node scripts/subir-fotos-promociones.mjs --restaurante alabroster --api https://fidelyfood-backend.onrender.com
-//   node scripts/subir-fotos-promociones.mjs --restaurante venezuela --api https://fidelyfood-backend.onrender.com
+//   node scripts/subir-fotos-promociones.mjs --restaurante mexican --api https://fidelyfood-backend-api.onrender.com
+//   node scripts/subir-fotos-promociones.mjs --restaurante alabroster --api https://fidelyfood-backend-api.onrender.com
+//   node scripts/subir-fotos-promociones.mjs --restaurante venezuela --api https://fidelyfood-backend-api.onrender.com
 //
 // Opciones:  --dry-run  (solo muestra qué haría)   --forzar  (sustituye tambien las fotos que ya estan guardadas)
 //            --sin-portada  (no toca la portada del restaurante)
