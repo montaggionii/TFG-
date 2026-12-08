@@ -686,11 +686,3 @@
 .sorpresa-resultado { display: flex; align-items: center; justify-content: center; gap: 8px;
   margin: 8px 0; padding: 12px; border-radius: 14px; font-weight: 800; font-size: 16px;
   background: rgba(52,199,89,.12); color: var(--app-success, green); }
-
-// Pasaporte de sabor
-.pasaporte { margin-top: 10px;
-  .pasaporte-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
-    .sello { font-size: 20px; opacity: .25;
-      &.marcado { opacity: 1; filter: drop-shadow(0 0 6px rgba(255,122,0,.5)); } }
-    small { color: var(--app-text-secondary); font-size: 12px; margin-left: 4px; } }
-}

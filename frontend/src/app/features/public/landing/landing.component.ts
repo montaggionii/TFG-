@@ -84,7 +84,6 @@ import { RouterLink } from '@angular/router';
             <div class="feature"><span class="icono">🎉</span><h3>Promociones</h3><p>Doble puntos, recompensas por nivel… cada local tiene sus ofertas.</p></div>
             <div class="feature"><span class="icono">📅</span><h3>Reservas</h3><p>Reserva mesa desde la app y repite tus reservas favoritas con un toque.</p></div>
             <div class="feature"><span class="icono">🎁</span><h3>Sorpresa del día</h3><p>Vuelve cada día y llévate un premio aleatorio de 5 a 25 puntos.</p></div>
-            <div class="feature"><span class="icono">🌍</span><h3>Pasaporte de Sabor</h3><p>Visita 3 locales distintos y gana puntos extra. Descubre tu ciudad comiendo.</p></div>
             <div class="feature"><span class="icono">🏆</span><h3>Top Fans</h3><p>¿El cliente más fiel del local? Podría ser tú, y lo sabrás.</p></div>
           </div>
         </section>

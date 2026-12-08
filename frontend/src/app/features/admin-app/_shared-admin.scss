@@ -6,7 +6,9 @@
   --admin-coral: #ff6b4a;
   --admin-orange: #ff8a2a;
   --admin-text: #202124;
-  --admin-muted: #6f7682;
+  --admin-muted: #5f6672;
+  /* Naranja para texto: contraste AA sobre blanco y fondos suaves */
+  --admin-accent-text: #b54708;
   --admin-border: rgba(31, 31, 31, 0.08);
   --admin-shadow: 0 16px 40px rgba(30, 27, 24, 0.08);
   --admin-shadow-soft: 0 10px 24px rgba(30, 27, 24, 0.06);
@@ -56,7 +58,7 @@ ion-toolbar {
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  color: var(--admin-coral);
+  color: var(--admin-accent-text);
   font-size: 0.78rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -206,7 +208,7 @@ ion-toolbar {
 .soft-badge.inactive {
   border-color: rgba(115, 120, 130, 0.18);
   background: #f1f3f5;
-  color: #69707c;
+  color: #5f6672;
 }
 
 .status-pill.warning,
@@ -730,7 +732,7 @@ td {
   place-items: center;
   border-radius: 8px;
   background: var(--admin-soft);
-  color: var(--admin-orange);
+  color: var(--admin-accent-text);
   overflow: hidden;
 
   ion-icon {

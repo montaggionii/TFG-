@@ -10,7 +10,9 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-:root {
+/* Tokens del tema claro. Se reutilizan en :root y en el panel admin,
+   que es siempre claro aunque el sistema esté en modo oscuro (WCAG AA). */
+@mixin light-theme-tokens {
   /* CORPORATE PALETTE */
   --primary: #FF7A00;
   --primary-rgb: 255, 122, 0;
@@ -91,6 +93,10 @@
   /* MODERN SHADOWS */
   --soft-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
   --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+}
+
+:root {
+  @include light-theme-tokens;
 }
 
 img[appSafeRestaurantImage] {
@@ -515,6 +521,38 @@ body.scanner-active {
     background: var(--app-overlay) !important;
     border-radius: 40px !important;
     box-shadow: 0 -10px 40px rgba(0,0,0,0.1) !important;
+  }
+}
+
+/* Panel admin: diseño claro fijo. Sin esto, el modo oscuro del sistema mezclaba
+   fondos oscuros de Ionic con textos oscuros del admin (y títulos blancos sobre
+   tarjetas claras). Las variables se recalculan dentro del panel. */
+/* Naranja de texto del admin: misma identidad, tono más profundo para que
+   texto y botones cumplan 4.5:1. El naranja vivo (#FF7A00) se mantiene en
+   iconos, degradados y detalles decorativos. */
+@mixin admin-accent-tokens {
+  --ion-color-primary: #B54708;
+  --ion-color-primary-rgb: 181, 71, 8;
+  --ion-color-primary-contrast: #FFFFFF;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #9F3E07;
+  --ion-color-primary-tint: #BC5921;
+  --app-focus-ring: #005FCC;
+  --app-text-secondary: #5F6672;
+  --app-disabled-text: #4B5563;
+}
+
+.admin-shell,
+.admin-login {
+  @include admin-accent-tokens;
+}
+
+:root[data-theme='dark'] {
+  .admin-shell,
+  .admin-login {
+    @include light-theme-tokens;
+    @include admin-accent-tokens;
+    color-scheme: light;
   }
 }
 

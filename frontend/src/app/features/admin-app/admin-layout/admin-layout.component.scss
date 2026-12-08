@@ -45,7 +45,7 @@ ion-menu {
 
   span {
     margin-top: 3px;
-    color: #777f8c;
+    color: #5f6672;
     font-size: 0.82rem;
     font-weight: 800;
   }
@@ -93,7 +93,7 @@ ion-item {
 
   &.selected {
     --background: linear-gradient(135deg, #fff1e9, #ffe7d8);
-    color: #f36f21;
+    color: #a63f00;
     box-shadow: inset 3px 0 0 #ff7a00;
 
     ion-icon {
@@ -110,7 +110,7 @@ ion-footer {
 .logout-button {
   min-height: 46px;
   --border-radius: 8px;
-  --color: #6f7682;
+  --color: #5f6672;
   font-weight: 850;
 }
 

@@ -286,7 +286,7 @@
   place-items: center;
   border-radius: 8px;
   background: var(--admin-soft);
-  color: var(--admin-orange);
+  color: var(--admin-accent-text);
   overflow: hidden;
 
   ion-icon {
@@ -420,7 +420,7 @@ ion-segment-button {
   }
 
   strong {
-    color: var(--admin-orange);
+    color: var(--admin-accent-text);
     font-size: 22px;
   }
 }

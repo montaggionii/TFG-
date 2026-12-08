@@ -1,7 +1,7 @@
 .admin-login {
   --login-surface: rgba(255, 255, 255, 0.94);
   --login-border: rgba(31, 31, 31, 0.08);
-  --login-muted: #737985;
+  --login-muted: #5f6672;
   --login-text: #202124;
   --background: linear-gradient(135deg, #fffdfb 0%, #fff4ec 48%, #f7f7f7 100%);
 }
@@ -44,7 +44,7 @@
     border: 1px solid rgba(255, 122, 0, 0.14);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.72);
-    color: #f36f21;
+    color: #b54708;
     font-size: 0.8rem;
     font-weight: 900;
     text-transform: uppercase;
@@ -121,7 +121,7 @@
 .eyebrow {
   display: inline-flex;
   margin-bottom: 3px;
-  color: #ff6b4a;
+  color: #b54708;
   font-size: 0.76rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -133,7 +133,7 @@
   justify-content: center;
   gap: 8px;
   margin-top: 20px;
-  color: #f36f21;
+  color: #b54708;
   font-weight: 900;
   text-align: center;
   text-decoration: none;
@@ -196,9 +196,15 @@ ion-button {
   margin-top: 8px;
   height: 52px;
   --border-radius: 8px;
-  --background: linear-gradient(135deg, #ff8a2a, #ff6b4a);
+  --background: linear-gradient(135deg, #cc4a00, #b54708);
   --box-shadow: 0 14px 30px rgba(255, 122, 0, 0.22);
   font-weight: 800;
+
+  &[disabled] {
+    --background: var(--app-disabled-bg);
+    --color: var(--app-disabled-text);
+    --box-shadow: none;
+  }
 }
 
 @media (max-width: 860px) {
