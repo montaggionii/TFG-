@@ -813,6 +813,22 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   `playwright test --list` (27/27)/`npm --prefix agent test` (96/18/0) sin cambios. Detalle completo en
   `AGENT_TASKS.md` (AGT-074).
 
+- **AGT-075** (P3, agent/testing) · `REVIEW` — 2026-12-08: `git merge origin/main` incorporó `#60`
+  (eliminar el Pasaporte de Sabor) y `#61` (contraste WCAG AA del panel admin) sin conflictos. Sin ninguna
+  tarea `TODO` nueva, se retomó la lista de módulos de `agent/src/tools/` sin test propio que dejó el
+  cierre de AGT-072 (`git.mjs`, `github.mjs`, `project.mjs`, `services.mjs`, `skills.mjs`, `terminal.mjs`).
+  Elegido `git.mjs`: decide en qué rama puede commitear el agente y qué queda commiteado (herramientas
+  `risk: "write"` usadas en cada tarea de este backlog) — sin hallazgo nuevo, el patrón ya era correcto,
+  pero ninguno de sus 6 comportamientos de seguridad (validación de `against` en `git_diff`, el prefijo
+  `agent/` exigido por `git_create_branch`, `git_commit` sacando del staging sin commitear nada si había
+  archivos ajenos ya en staging, el bloqueo de commitear fuera de una rama `agent/*`, y `requireCapability`
+  denegando ambas herramientas en `production`) estaba fijado por un test. 9 tests nuevos
+  (`agent/test/git-tool.test.mjs`) contra un repositorio git real en un directorio temporal, sin mockear
+  `git` — mismo patrón que `registry.test.mjs`/`runner.test.mjs`. `npm --prefix agent test` → 105
+  passed/18 skipped/0 failed (9 nuevos incluidos, sin regresión); sin cambios de backend/frontend. Detalle
+  completo en `AGENT_TASKS.md` (AGT-075), que también lista los módulos que siguen sin test propio
+  (`github.mjs`, `project.mjs`, `services.mjs`, `skills.mjs`, `terminal.mjs`).
+
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
   a "Production" en `fidelyfoodapp.vercel.app` — comprobar la pestaña "Deployments" tras cada fusión que
