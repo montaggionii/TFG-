@@ -75,7 +75,28 @@
 - [x] **`agent/`: vulnerabilidad crítica nueva en `cross-spawn`, dependencia de producción del servidor MCP (AGT-063)** — 2026-12-01: rama al día con `main`; AGT-007/016 reconfirmadas bloqueadas por decisión humana. `npm audit --omit=dev` en `agent/` dejó de estar en 0 por primera vez desde AGT-051: aviso crítico en `cross-spawn` 7.0.6 (transitiva de `@modelcontextprotocol/sdk`, usada para lanzar procesos hijo en el transporte stdio) — a diferencia de las vulnerabilidades de `frontend/`, ésta sí cae en la ruta de producción real del servidor MCP, no solo en build-time. Corregido con override a `cross-spawn@7.1.2` en `agent/package.json` (mismo patrón que `piscina`/FID-020), dentro del mismo rango `^7.0.5` que ya declara el SDK, sin tocar su versión. **Verificado**: `npm audit`/`npm audit --omit=dev` en `agent/` → 0 antes-después; `npm --prefix agent test` → 105 tests, 87 passed/0 failed/18 skipped (sin regresión); smoke test del servidor MCP (`node --check` + import real del SDK) sin error; `mvn dependency:tree` confirma Spring sin cambios desde AGT-016. Detalle completo en `AGENT_TASKS.md` (AGT-063, estado `REVIEW`) y `SECURITY.md` (#36). Registrado en `.agent/memory.jsonl` con `addMemory`.
 - [x] **`MapsService` (frontend) sin ningún test propio (AGT-064, renumerada desde AGT-063 al chocar con la sesión concurrente de arriba, que llegó de forma independiente a otro hallazgo real distinto — `cross-spawn` en `agent/`)** — 2026-12-01: rama al día con `main` tras fusionar la sesión concurrente sin conflicto real de código (solo de numeración). De los 10 servicios de frontend sin spec que dejó señalados AGT-061, 9 son wrappers delgados de `HttpClient` sin lógica propia; `MapsService` (225 líneas) es la única excepción real: carga dinámica del script de Google Maps con cacheo, `getCurrentLocation` con fallback de `navigator.geolocation` a la API REST de geolocalización de Google, gestión de un array interno de marcadores, y `geocodeAddress` con su propia resolución/rechazo según el `status` del `Geocoder`. Sin hallazgo de seguridad (no maneja datos de usuario autenticado ni comprobación de rol). 15 tests nuevos (`maps.service.spec.ts`): `loadMapApi` interceptando `document.head.appendChild` para simular `onload`/`onerror` del `<script>` real; `createMap`; `getCurrentLocation` contra `HttpClientTestingModule` real para el fallback (navegador con/sin permiso, sin `geolocation`, fallback que también falla); `addMarker`/`clearMarkers`; `geocodeAddress` (OK/`ZERO_RESULTS`). Dificultad encontrada: Jasmine descarta el objeto que devuelve `callFake` cuando el spy se invoca con `new`, así que el fake de `Geocoder` se reescribió como una función normal (no spy) para que `new` respete el objeto devuelto. **Verificado en este entorno**: `ng test --browsers=ChromeHeadlessCI --include=maps.service.spec.ts` → 15/15; suite completa → **175/175 SUCCESS** (160+15, 0 regresiones); `npx tsc --noEmit` sin errores; `ng build --configuration production` limpio, mismos warnings preexistentes; `npx playwright test --list` → 27/27 en 14 ficheros, sin cambios. No se tocó backend, no hizo falta repetir `mvn test`/`npm --prefix agent test`. Detalle completo en `AGENT_TASKS.md` (AGT-064, estado `REVIEW`).
 
-## Pendiente (por prioridad) — actualizado 2026-12-03
+## Pendiente (por prioridad) — actualizado 2026-12-08
+
+**Sesión de hoy (2026-12-08):** la rama llevaba 2 commits de `main` sin incorporar (`#60` eliminar el
+Pasaporte de Sabor, `#61` contraste WCAG AA del panel admin) — `git merge origin/main` limpio, sin
+conflictos (a diferencia de AGT-074, el día anterior). Auditoría de seguridad de ambos: `#60` solo elimina
+código (reduce superficie), `#61` es CSS/rendimiento puro — sin hallazgo nuevo. El merge sí rompió
+`npx tsc --noEmit`: `#60` quitó `PuntosService.reclamarPasaporte()` pero no actualizó su propio
+`puntos.service.spec.ts`, que seguía llamando a ese método ya inexistente. Corregido eliminando el único
+test que lo ejercitaba (AGT-075, `REVIEW`). **Verificado en este entorno**: `mvn test` → 314/314 passed
+(confirma que el merge no rompió nada de backend); `npx tsc --noEmit` sin errores tras el fix; `npx ng test
+--browsers=ChromeHeadlessCI --include='**/puntos.service.spec.ts' --watch=false` → 16/16 (17 antes del
+merge, menos el test borrado); `ng build --configuration production` limpio, mismos warnings de siempre;
+`npx playwright test --list` → 27/27 en 14 ficheros. `npm audit` (frontend) → 12 moderadas (0
+críticas/altas), 2 avisos nuevos desde AGT-074 en la misma cadena ya diferida de `karma`/
+`@angular-devkit/build-angular` (`glob`/`terser`), no accionables sin el salto a Angular 22 ya aplazado
+varias veces — no se abre tarea aparte. **Hallazgo importante, fuera del código**: releyendo
+`DEPLOYMENT.md` se confirmó que el plan Free de MySQL de Aiven **se retira el 21/12/2026** (13 días desde
+hoy, no solo "se apaga por inactividad" como decía AGT-007 hasta ahora) — sin ninguna decisión en
+`.agent/decisions.md` ni migración en marcha. AGT-007 escalada de P1 a **P0** en `AGENT_TASKS.md`. Avisado
+al usuario por notificación en el momento de encontrarlo (no solo documentado aquí), dado el plazo corto —
+distinto del aviso ya repetido sobre la antigüedad del PR #51, que no se repite hoy sin novedad de fondo
+sobre eso (sigue en 61 días/75 tareas, CI verde en el commit anterior).
 
 **Sesión de hoy (2026-12-03):** rama al día con `main` (0 commits de diferencia). `npm audit`/`npm audit
 --omit=dev` reconfirmados sin cambios en `agent/`/`access-center/`/`frontend/` (9 vulnerabilidades en
@@ -828,6 +849,16 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   passed/18 skipped/0 failed (9 nuevos incluidos, sin regresión); sin cambios de backend/frontend. Detalle
   completo en `AGENT_TASKS.md` (AGT-075), que también lista los módulos que siguen sin test propio
   (`github.mjs`, `project.mjs`, `services.mjs`, `skills.mjs`, `terminal.mjs`).
+- **AGT-076** (P2, testing) · `REVIEW` — 2026-12-08: identificada en paralelo a AGT-075 (otra ejecución
+  concurrente de la misma rutina, sin solapamiento de archivos; renumerada de AGT-075 a AGT-076 al
+  integrar ambas, mismo criterio ya usado en FID-013/014/021). El mismo merge de `#60`/`#61` rompió
+  `npx tsc --noEmit`: `#60` quitó `PuntosService.reclamarPasaporte()` pero dejó su spec
+  (`puntos.service.spec.ts`) llamando a ese método ya inexistente. Eliminado el único test que lo
+  ejercitaba. `mvn test` → 314/314 (confirma que el merge no rompió backend); `tsc --noEmit` sin errores
+  tras el fix; `ng test` del spec → 16/16 (17 antes, menos el borrado); `ng build`/`playwright test --list`
+  (27/27) sin cambios. Escalada también **AGT-007 a P0** en `AGENT_TASKS.md`: `DEPLOYMENT.md` confirma que
+  el plan Free de MySQL de Aiven se retira el 21/12/2026 (13 días), sin decisión ni migración en marcha —
+  avisado al usuario por notificación al encontrarlo. Detalle completo en `AGENT_TASKS.md` (AGT-076).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue

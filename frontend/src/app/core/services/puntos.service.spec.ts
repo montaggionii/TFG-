@@ -118,13 +118,6 @@ describe('PuntosService', () => {
     req.flush({ premio: 1, puntos: 50 });
   });
 
-  it('reclamarPasaporte hace POST a /api/puntos/{usuarioId}/pasaporte/reclamar', () => {
-    service.reclamarPasaporte(5).subscribe();
-    const req = httpMock.expectOne(`${apiUrl}/puntos/5/pasaporte/reclamar`);
-    expect(req.request.method).toBe('POST');
-    req.flush({ premio: 1, puntos: 60 });
-  });
-
   it('getRecomendacion hace GET a /api/puntos/{usuarioId}/recomendacion con lat/lng en la query', () => {
     service.getRecomendacion(5, 40.1, -3.7).subscribe();
     const req = httpMock.expectOne(`${apiUrl}/puntos/5/recomendacion?lat=40.1&lng=-3.7`);

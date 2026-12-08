@@ -20,12 +20,16 @@ Pueden editarse a mano respetando el formato. El histórico anterior (FID-001…
 
 Eventos que crean tareas: `npm --prefix agent run event -- issue <n>` (issue de GitHub), `… error backend` (errores del log), `… feature "texto"` (funcionalidad nueva).
 
-**⚠️ 2026-12-06 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
-en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **59
-días**, 73 tareas —, CI en verde, sin conflictos). Incluye vulnerabilidades de seguridad reales ya corregidas
+**⚠️ 2026-12-08 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
+en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **61
+días**, 76 tareas —, CI en verde en el commit anterior, un merge con `main` ya produjo conflictos reales por
+primera vez el 2026-12-07, ver AGT-074). Incluye vulnerabilidades de seguridad reales ya corregidas
 pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028, AGT-032, AGT-038, AGT-051, AGT-063, entre otras).
 Hace falta revisión/fusión humana del PR #51, no más tareas nuevas — ver
-el aviso en `.agent/tasks.md`.**
+el aviso en `.agent/tasks.md`.
+**AGT-007 (Aiven) es ahora urgente de verdad, no solo "pendiente de decisión": el plan Free de MySQL de
+Aiven se retira el 21/12/2026 (13 días desde hoy), sin decisión registrada en `.agent/decisions.md` ni
+migración en marcha — ver el Resultado de AGT-076 y el aviso enviado al usuario esta misma sesión.**
 
 <!-- TASKS:START -->
 
@@ -200,8 +204,8 @@ para FID-020/FID-021) — el contenido y las verificaciones ya hechas no cambian
   - **No se pudo verificar en este entorno** (requeriría backend/frontend reales): navegar de verdad a `/r/gestion-promos` antes/después del cambio para confirmar en un navegador real que la petición 403 desaparece junto con la ruta — el razonamiento se apoya en la lectura directa de `SecurityConfig.java` (`GET`/catch-all de `/api/recompensas/**` exige `ROLE_USER`/`ROLE_ADMIN`, nunca `ROLE_RESTAURANT`) y en el comentario ya existente en `dashboard.component.ts`, no en una petición real contra un backend vivo.
 ### AGT-007 · Evitar que Aiven apague la base de datos gratuita por inactividad
 - **ID:** AGT-007
-- **Descripción:** El plan gratuito de MySQL en Aiven se apaga solo por inactividad y retira el DNS del host: produccion estuvo caida ~45h (27-29 sep, ver .agent/discoveries.md). Hay que decidir entre pagar el plan minimo de Aiven o mantener la base activa, y dejar documentado el procedimiento de recuperacion.
-- **Prioridad:** P1
+- **Descripción:** El plan gratuito de MySQL en Aiven se apaga solo por inactividad y retira el DNS del host: produccion estuvo caida ~45h (27-29 sep, ver .agent/discoveries.md). Hay que decidir entre pagar el plan minimo de Aiven o mantener la base activa, y dejar documentado el procedimiento de recuperacion. **Actualización 2026-12-08**: ya no es solo un riesgo de apagado recuperable — `DEPLOYMENT.md` documenta que el plan Free de Aiven **se retira por completo el 21/12/2026** (13 días desde hoy). Sin decisión ni migración antes de esa fecha, la base de datos de producción deja de existir.
+- **Prioridad:** P0 (escalada 2026-12-08 por la fecha de retirada fija; antes P1)
 - **Área:** database
 - **Estado:** TODO (parcial, ver Resultado — sigue bloqueada por la decisión humana)
 - **Dependencias:** —
@@ -1271,6 +1275,22 @@ solo el ID (incluidas sus propias referencias internas a "AGT-068").
 - **Criterios de aceptación:** los 9 tests nuevos ejercitan herramientas reales (`M.invokeTool`) contra un repositorio git real en un directorio temporal (nunca el repo del usuario), sin mockear `git` ni `exec.mjs`; cubren los 6 comportamientos descritos arriba más los casos felices de `git_status`/`git_diff`/`git_log`/`git_branch`; la suite completa de `agent/` sigue en verde.
 - **Tests necesarios:** `npm --prefix agent test`.
 - **Resultado:** Resuelta 2026-12-08 (rutina en la nube). Creado `agent/test/git-tool.test.mjs`: repo git temporal real (`fs.mkdtempSync` + `git init`), igual que `registry.test.mjs`/`runner.test.mjs`. Casos cubiertos: `git_status` refleja rama y archivo sin seguimiento; `git_diff` rechaza un `against` con `;`/espacios antes de ejecutar git y acepta `HEAD`; `git_diff` con `stat_only`/`path` filtra la salida (verificado con `assert.match`/`doesNotMatch` sobre el diff real); `git_log` respeta `limit` y devuelve el mensaje esperado; `git_branch` lista rama actual + ramas locales; `git_create_branch` rechaza `fix/mal`/`agent/mal espacio` (`invalid_arguments` por el esquema zod) y crea la rama partiendo de `from: "main"`; `git_commit` deja sin commitear cuando hay un archivo ajeno ya en staging (verificado leyendo `git log`/`git status` reales tras la llamada, no solo el valor devuelto) y sí commitea en el segundo intento; `git_commit` rechaza commitear estando en `main`; con `AGENT_ENV=production` (`allowGitCommits: false`), tanto `git_create_branch` como `git_commit` quedan `denied` y se confirma con `git branch --list` que la rama nunca se creó. **Verificación real en este entorno**: `node --test test/git-tool.test.mjs` → **9/9 passed**; `npm --prefix agent test` completo → **105 passed, 0 failed, 18 skipped** (igual que antes de esta sesión, más estos 9 nuevos ya incluidos en el total — sin regresión). Sin cambios de backend/frontend/`access-center`, así que no se repitieron `mvn test`/`ng build`/`playwright test --list` (ya verificados sin cambios en AGT-074). Quedan sin test propio `github.mjs`, `project.mjs`, `services.mjs`, `skills.mjs` y `terminal.mjs` para una futura sesión.
+
+### AGT-076 · Test de `PuntosService` (frontend) roto tras `#60` (eliminar el Pasaporte de Sabor): referenciaba un método ya borrado
+
+- **ID:** AGT-076
+- **Descripción:** Al llegar a la rama, `main` llevaba 2 commits nuevos desde el cierre de AGT-074: `#60` (`feat(puntos): eliminar el Pasaporte de Sabor`, retira `PuntosService.reclamarPasaporte()` del frontend y el endpoint `POST /api/puntos/{id}/pasaporte/reclamar` del backend) y `#61` (`fix(admin): contraste WCAG AA`, solo CSS + un `trackBy`). `git merge origin/main` sobre la rama fue limpio (sin conflictos, a diferencia de AGT-074). Auditoría de seguridad de lo nuevo (mismo criterio de siempre): `#60` solo elimina código (reduce superficie, sin introducir nada que auditar); `#61` es CSS/rendimiento, sin tocar ningún endpoint ni control de acceso — sin hallazgo de seguridad nuevo. **Nota de concurrencia**: esta tarea y AGT-075 (`git.mjs`) se identificaron y resolvieron en paralelo por dos ejecuciones distintas de la misma rutina, ambas partiendo del mismo merge de `main`; al llegar a empujar los commits, colisionaron en el mismo número `AGT-075` — renumerada esta a AGT-076 al integrar, sin solapamiento de archivos entre las dos.
+- **Prioridad:** P2
+- **Área:** testing
+- **Estado:** REVIEW
+- **Dependencias:** —
+- **Archivos afectados:** `frontend/src/app/core/services/puntos.service.spec.ts`.
+- **Criterios de aceptación:** `npx tsc --noEmit` sin errores; la suite de Karma de `PuntosService` pasa completa; ningún test referencia un método que ya no existe en el servicio.
+- **Tests necesarios:** `npx tsc --noEmit`, `npx ng test --browsers=ChromeHeadlessCI --watch=false --include='src/app/core/services/puntos.service.spec.ts'`, `ng build --configuration production`, `npx playwright test --list`, `mvn test`.
+- **Resultado:** Resuelta 2026-12-08 (rutina en la nube). `#60` quitó `reclamarPasaporte()` de `PuntosService` pero no actualizó su propio spec (`puntos.service.spec.ts`), que seguía con un test llamando a ese método ya inexistente — `npx tsc --noEmit` lo detectó de inmediato tras el merge (`error TS2339: Property 'reclamarPasaporte' does not exist on type 'PuntosService'`), bloqueando la compilación de los tests (aunque no el build de producción, que no compila specs). `grep` confirmó que no queda ningún otro rastro de "pasaporte"/"Pasaporte" en `frontend/src/`. Corrección mínima: se eliminó el único test que ejercitaba el método borrado (`reclamarPasaporte hace POST a /api/puntos/{usuarioId}/pasaporte/reclamar`), sin tocar nada más del fichero.
+  **Verificación real en este entorno**: `mvn compile` + `mvn test` tras el merge (antes de este fix, el fix de frontend no afecta al backend) → **314/314 passed, 0 failures/errors** (confirma que el merge de `#60`/`#61` no rompió nada de backend). `npx tsc --noEmit` → sin errores tras el fix (antes: 1 error, el de arriba). `npx ng test --browsers=ChromeHeadlessCI --watch=false --include='.../puntos.service.spec.ts'` (con el Chromium headless ya instalado en este sandbox) → **16/16 SUCCESS** (17 antes del merge, menos el test borrado). `ng build --configuration production` → build limpio, mismos warnings preexistentes de siempre (Sass `@import`, presupuesto de `admin-clients`/`restaurante-detalle-page`, `qrcode` no-ESM). `npm audit --omit=dev` (frontend) → 0. `npm audit` completo → 12 moderadas (0 críticas/altas), mismas ya diferidas desde AGT-073/074 (requieren Angular 22, incluye 2 avisos nuevos desde AGT-074 en la misma cadena de `karma`/`@angular-devkit/build-angular` — `glob` GHSA-c6wh-w8c3-cv3g y `terser` GHSA-6jpm-p5cq-9q44 —, no accionables sin ese salto de major, no se abre tarea aparte). `npx playwright test --list` → 27/27 en 14 ficheros, sin cambios.
+  **No se pudo verificar en este entorno** (requeriría backend/frontend/MySQL reales): ejecutar la suite E2E completa contra un backend vivo para confirmar que ninguna pantalla sigue referenciando el Pasaporte de Sabor desde la UI real — ya cubierto por el propio alcance de `#60` (fusionado directamente a `main`, fuera de esta rutina) y por `PasaporteEliminadoIntegrationTest` (backend, H2), no duplicado aquí.
+  **Nota sobre el PR #51**: con este commit, **61 días abierto, 76 tareas acumuladas** (73 + AGT-074 + AGT-075 + esta), CI verde en el commit anterior (a reconfirmar en el nuevo HEAD). Sigue pendiente de revisión/fusión humana — ver AGT-074 para el riesgo creciente de que una fusión futura pierda en silencio un fix ya cerrado cuanto más tiempo pase sin revisarlo. **AGT-007** (plan gratuito de MySQL en Aiven) tiene ahora una urgencia nueva que ninguna sesión anterior había señalado explícitamente aquí: `DEPLOYMENT.md` (desde el commit `dc60384`, ya en `main`) documenta que **el plan Free de Aiven se retira el 21/12/2026** — a día de hoy (2026-12-08) quedan 13 días y no hay ninguna decisión registrada en `.agent/decisions.md` ni ninguna migración en marcha. A diferencia del riesgo de apagado por inactividad (recuperable reencendiendo el servicio), esta es una fecha de retirada fija: pasada esa fecha la base de datos de producción deja de existir si no se migra antes. Notificado al usuario directamente por esta rutina al encontrarlo (no solo documentado aquí) dado el plazo corto.
 
 <!-- TASKS:END -->
 
