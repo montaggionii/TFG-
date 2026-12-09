@@ -859,6 +859,29 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   (27/27) sin cambios. Escalada también **AGT-007 a P0** en `AGENT_TASKS.md`: `DEPLOYMENT.md` confirma que
   el plan Free de MySQL de Aiven se retira el 21/12/2026 (13 días), sin decisión ni migración en marcha —
   avisado al usuario por notificación al encontrarlo. Detalle completo en `AGENT_TASKS.md` (AGT-076).
+- **AGT-077** (P1, security/agent) · `REVIEW` — 2026-12-09: al auditar `terminal.mjs`
+  (`run_command`/`run_maven`/`run_npm`, único módulo de `agent/src/tools/` con herramientas `risk: "exec"`
+  que seguía sin test propio tras AGT-072/075) para escribirle sus primeros tests, se encontró un bypass
+  real, no solo un hueco de cobertura: a diferencia de `git_commit`/`git_create_branch` (`git.mjs`), que
+  exigen `requireCapability(ctx.profile, "allowGitCommits")` antes de actuar (deniega en el entorno
+  `production`), `run_command` ejecutaba un `git commit`/`git switch -c` como cualquier otro comando
+  "auto" de `classifyArgv` — ciega al entorno por diseño, igual en `local` que en `production`. Un
+  `run_command({command: 'git commit -m "x"'})` bypaseaba por completo `allowGitCommits: false` en
+  producción, algo que la herramienta dedicada nunca permitiría. Corregido combinando, solo dentro de
+  `execClassified` (sin tocar `policy.mjs`/`classifyArgv`, ya testeado aparte), el veredicto de
+  `classifyArgv` con el de `requireCapability(ctx.profile, "allowGitCommits")` cuando el comando es
+  `git commit` o `git switch -c|-C` — quedándonos con el más restrictivo. 9 tests nuevos
+  (`agent/test/terminal-tool.test.mjs`): `cwd` fuera del repo denegado antes de ejecutar nada; comando
+  seguro ejecutado y formateado; comando no clasificado exige aprobación y nunca se ejecuta (confirmado en
+  disco); `git commit`/`git switch -c` vía `run_command` siguen permitidos en `local` sin cambios (sin
+  regresión); los mismos dos quedan `denied` con `AGENT_ENV=production` citando `allowGitCommits`,
+  confirmado que ni el commit ni la rama llegan a existir, mientras `git status` sigue funcionando;
+  `run_maven` valida goals/args por esquema y construye `./mvnw -B <args> <goals>` en ese orden exacto
+  (con un `mvnw` de mentira, sin Maven real); `run_npm` resuelve el `cwd` de los 4 proyectos y el script
+  "directo" `ls` llama al `npm ls` real, no a un `scripts.ls` que podría suplantarlo. `npm --prefix agent
+  test` → 114 passed/18 skipped/0 failed (105 ya documentados + 9 nuevos, sin regresión). Sin cambios de
+  backend/frontend. Detalle completo en `AGENT_TASKS.md` (AGT-077), que también lista los módulos que
+  siguen sin test propio (`github.mjs`, `project.mjs`, `services.mjs`, `skills.mjs`).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -870,14 +893,16 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (60 días, 74 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (62 días, 77 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
-  AGT-032, AGT-038, AGT-051, AGT-063, entre otras). Escalado por notificación el 2026-12-01 y de nuevo el
-  2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**: hasta hoy
-  cada fusión de `main` en esta rama era limpia; hoy produjo los primeros conflictos reales, y uno de ellos
-  habría borrado en silencio un fix de seguridad ya cerrado (AGT-054) si se hubiera resuelto de forma
-  automática. Cuanto más siga abierto el PR, más alto el riesgo de que una fusión futura pierda un fix así
-  sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`.
+  AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, entre otras). Escalado por notificación el 2026-12-01 y de
+  nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**: hasta
+  entonces cada fusión de `main` en esta rama era limpia; ese día produjo los primeros conflictos reales, y
+  uno de ellos habría borrado en silencio un fix de seguridad ya cerrado (AGT-054) si se hubiera resuelto de
+  forma automática. **Y otro más (2026-12-09, AGT-077)**: un bypass real de `allowGitCommits` en producción
+  en la propia herramienta de ejecución genérica del agente (`run_command`), ya corregido en esta rama pero
+  sin desplegar como el resto. Cuanto más siga abierto el PR, más alto el riesgo de que una fusión futura
+  pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`.
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU

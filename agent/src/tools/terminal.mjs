@@ -2,13 +2,36 @@ import path from "node:path";
 import { z } from "zod";
 import { defineTool, guard } from "./registry.mjs";
 import { run, javaEnv } from "../lib/exec.mjs";
-import { tokenize, classifyArgv, resolveInRepo } from "../lib/policy.mjs";
+import { tokenize, classifyArgv, resolveInRepo, requireCapability } from "../lib/policy.mjs";
 import { policy } from "../lib/policy.mjs";
 
 const SUBDIRS = { root: ".", frontend: "frontend", agent: "agent", "access-center": "access-center" };
 
+// A diferencia de git_commit/git_create_branch (git.mjs), que exigen
+// requireCapability(ctx.profile, "allowGitCommits") antes de commitear o
+// crear una rama, run_command ejecuta "git commit"/"git switch -c" como
+// cualquier otro comando: classifyArgv los permite siempre ("auto"), sin
+// mirar nunca el entorno. Eso bypasea por completo allowGitCommits en
+// produccion (allowGitCommits: false) para quien use run_command en vez de
+// las herramientas dedicadas. Se combina aqui el mismo requireCapability,
+// quedandonos con el veredicto mas restrictivo de los dos.
+const SEVERITY = { allow: 0, approval: 1, deny: 2 };
+const stricter = (a, b) => (SEVERITY[a.decision] >= SEVERITY[b.decision] ? a : b);
+
+function gitCommitCapabilityVerdict(argv, ctx) {
+  if (path.basename(argv[0]) !== "git") return null;
+  const sub = argv[1];
+  const isCommit = sub === "commit";
+  const isBranchCreate = sub === "switch" && (argv.includes("-c") || argv.includes("-C"));
+  if (!isCommit && !isBranchCreate) return null;
+  return requireCapability(ctx.profile, "allowGitCommits");
+}
+
 export async function execClassified(ctx, toolName, argv, { cwd, timeoutMs, auditArgs, env: extraEnv = {}, maxChars }) {
-  await guard(ctx, toolName, auditArgs ?? { argv, cwd }, classifyArgv(argv, cwd));
+  let verdict = classifyArgv(argv, cwd);
+  const gitVerdict = gitCommitCapabilityVerdict(argv, ctx);
+  if (gitVerdict) verdict = stricter(verdict, gitVerdict);
+  await guard(ctx, toolName, auditArgs ?? { argv, cwd }, verdict);
   const env = { ...(/(^|\/)(mvnw?|java)$/.test(argv[0]) ? javaEnv() : {}), ...extraEnv };
   return run(argv, { cwd, env, timeoutMs: Math.min(timeoutMs ?? policy.limits.commandTimeoutMs, policy.limits.commandTimeoutMs), maxChars: maxChars ?? policy.limits.maxOutputChars });
 }
