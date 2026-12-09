@@ -76,6 +76,6 @@ la preparación de tiendas de nov. 2026.
 
 ## Vértigos funcionales a vigilar antes de subir
 
-- `environment.prod.ts` apunta a `https://fidelyfood-backend.onrender.com` — el backend en Render debe estar desplegado y con **`APP_SMS_PROVIDER=twilio`** (si no, los códigos OTP volverían por la API en `devCodigo`: no subir así).
+- `environment.prod.ts` apunta a `https://fidelyfood-backend-api.onrender.com` — el backend en Render debe estar desplegado y con **`APP_SMS_PROVIDER=twilio`** (si no, los códigos OTP volverían por la API en `devCodigo`: no subir así).
 - Google Maps API key está en `environment.prod.ts` (pública, restringida por referrer/plataforma en Google Cloud).
 - Sin credenciales configuradas, las funciones sociales/wallet devuelven 503 con mensaje claro (degradación correcta, no botones falsos): para la revisión de las tiendas mejor tener Google OAuth y Twilio activos.

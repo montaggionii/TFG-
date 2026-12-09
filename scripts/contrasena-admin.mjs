@@ -4,8 +4,8 @@
 //
 //   1) node scripts/contrasena-admin.mjs preparar
 //        genera una contraseña nueva, la copia al PORTAPAPELES y la deja en el widget como «pendiente».
-//        Luego: Render → fidelyfood-backend → Environment → FIDELYFOOD_ADMIN_PASSWORD → pegar → Save → Manual Deploy.
-//   2) node scripts/contrasena-admin.mjs confirmar --api https://fidelyfood-backend.onrender.com
+//        Luego: Render → fidelyfood-backend-api → Environment → FIDELYFOOD_ADMIN_PASSWORD → pegar → Save → Manual Deploy.
+//   2) node scripts/contrasena-admin.mjs confirmar --api https://fidelyfood-backend-api.onrender.com
 //        comprueba con un login real que la nueva funciona y entonces la pasa a «activa» en el widget.
 //
 // Opciones: --widget <ruta del index.jsx>   --no-clipboard
@@ -58,7 +58,7 @@ if (cmd === "preparar") {
   }
   console.log(`Contraseña de administrador nueva generada (${nueva.length} caracteres) y guardada como PENDIENTE en el widget.`);
   console.log(copiada ? "Está en tu PORTAPAPELES: pégala ahora en Render (Environment → FIDELYFOOD_ADMIN_PASSWORD). Después copia cualquier otra cosa para borrarla del portapapeles." : "Cópiala desde el widget (ojo de la fila PENDIENTE) para pegarla en Render.");
-  console.log("Cuando Render termine el Manual Deploy: node scripts/contrasena-admin.mjs confirmar --api https://fidelyfood-backend.onrender.com");
+  console.log("Cuando Render termine el Manual Deploy: node scripts/contrasena-admin.mjs confirmar --api https://fidelyfood-backend-api.onrender.com");
   process.exit(0);
 }
 
