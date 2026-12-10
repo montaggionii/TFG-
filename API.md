@@ -1,6 +1,6 @@
 # API — FidelyFood
 
-> Generado desde el código el 2026-10-04 con `npm --prefix agent run docs` (controllers + reglas de `SecurityConfig.java`). No lo edites a mano: cambia el código y regenera.
+> Generado desde el código el 2026-12-06 con `npm --prefix agent run docs` (controllers + reglas de `SecurityConfig.java`). No lo edites a mano: cambia el código y regenera.
 
 ## Convenciones
 - Base URL: local `http://localhost:8081`; producción en Render (ver `DEPLOYMENT.md`).
@@ -10,7 +10,7 @@
 - Errores: `BadRequestException` → 400, `ResourceNotFoundException` → 404, acceso denegado → 403, login incorrecto → 401, demasiados intentos de login → 429.
 - Un recurso de usuario/restaurante solo es accesible por su dueño (`requireOwner` en los servicios), además de por el rol.
 
-## Endpoints (72)
+## Endpoints (94)
 
 ### AdminController
 
@@ -48,23 +48,37 @@
 
 | Método | Ruta | Acceso | Tipo | Código |
 |---|---|---|---|---|
-| POST | `/api/auth/login` | permitAll |  | AuthController.java:50 |
-| POST | `/api/auth/login-restaurante` | permitAll |  | AuthController.java:66 |
-| POST | `/api/auth/login-admin` | permitAll |  | AuthController.java:73 |
-| POST | `/api/auth/register` | permitAll |  | AuthController.java:104 |
-| POST | `/api/auth/register-restaurante` | permitAll |  | AuthController.java:131 |
+| POST | `/api/auth/login` | permitAll |  | AuthController.java:69 |
+| POST | `/api/auth/login-restaurante` | permitAll |  | AuthController.java:85 |
+| POST | `/api/auth/login-admin` | permitAll |  | AuthController.java:92 |
+| POST | `/api/auth/register` | permitAll |  | AuthController.java:125 |
+| POST | `/api/auth/register-restaurante` | permitAll |  | AuthController.java:152 |
+| POST | `/api/auth/google` | permitAll |  | AuthController.java:162 |
+| POST | `/api/auth/apple` | permitAll |  | AuthController.java:170 |
+| POST | `/api/auth/otp/send` | permitAll |  | AuthController.java:178 |
+| POST | `/api/auth/otp/verify` | permitAll |  | AuthController.java:186 |
 
 ### CanjeController
 
 | Método | Ruta | Acceso | Tipo | Código |
 |---|---|---|---|---|
-| POST | `/api/canjes` | ROLE_USER |  | CanjeController.java:39 |
+| POST | `/api/canjes` | ROLE_USER |  | CanjeController.java:47 |
+| GET | `/api/canjes/{id}` | authenticated (anyRequest) |  | CanjeController.java:69 |
+| POST | `/api/canjes/{id}/validar` | authenticated (anyRequest) |  | CanjeController.java:88 |
+| POST | `/api/canjes/{id}/cancelar` | authenticated (anyRequest) |  | CanjeController.java:108 |
 
 ### CompraController
 
 | Método | Ruta | Acceso | Tipo | Código |
 |---|---|---|---|---|
 | POST | `/api/compras` | ROLE_RESTAURANT |  | CompraController.java:37 |
+
+### FavoritoController
+
+| Método | Ruta | Acceso | Tipo | Código |
+|---|---|---|---|---|
+| GET | `/api/favoritos` | authenticated (anyRequest) |  | FavoritoController.java:39 |
+| POST | `/api/favoritos/{restauranteId}` | authenticated (anyRequest) |  | FavoritoController.java:50 |
 
 ### MovimientoPuntosController
 
@@ -76,8 +90,8 @@
 
 | Método | Ruta | Acceso | Tipo | Código |
 |---|---|---|---|---|
-| GET | `/api/promociones` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | PromocionController.java:40 |
-| GET | `/api/promociones/restaurante/{restauranteId}` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | PromocionController.java:45 |
+| GET | `/api/promociones` | permitAll |  | PromocionController.java:40 |
+| GET | `/api/promociones/restaurante/{restauranteId}` | permitAll |  | PromocionController.java:45 |
 | POST | `/api/promociones` | ROLE_RESTAURANT | json | PromocionController.java:64 |
 | POST | `/api/promociones` | ROLE_RESTAURANT | multipart | PromocionController.java:78 |
 | PUT | `/api/promociones/{id}` | ROLE_RESTAURANT |  | PromocionController.java:89 |
@@ -89,9 +103,14 @@
 
 | Método | Ruta | Acceso | Tipo | Código |
 |---|---|---|---|---|
-| GET | `/api/puntos/{usuarioId}/total` | ROLE_USER |  | PuntosController.java:36 |
-| GET | `/api/puntos/{usuarioId}/{restauranteId}` | ROLE_USER |  | PuntosController.java:44 |
-| POST | `/api/puntos` | ROLE_RESTAURANT |  | PuntosController.java:57 |
+| GET | `/api/puntos/{usuarioId}/total` | ROLE_USER |  | PuntosController.java:48 |
+| GET | `/api/puntos/{usuarioId}/resumen` | ROLE_USER |  | PuntosController.java:60 |
+| POST | `/api/puntos/{usuarioId}/pasaporte/reclamar` | authenticated (anyRequest) |  | PuntosController.java:155 |
+| POST | `/api/puntos/sorpresa` | authenticated (anyRequest) |  | PuntosController.java:188 |
+| GET | `/api/puntos/{usuarioId}/recomendacion` | ROLE_USER |  | PuntosController.java:219 |
+| GET | `/api/puntos/{usuarioId}/{restauranteId}` | ROLE_USER |  | PuntosController.java:267 |
+| POST | `/api/puntos` | ROLE_RESTAURANT |  | PuntosController.java:280 |
+| GET | `/api/puntos/{usuarioId}/stream` | ROLE_USER |  | PuntosController.java:336 |
 
 ### RecompensaController
 
@@ -104,20 +123,32 @@
 | DELETE | `/api/recompensas/{id}` | ROLE_ADMIN |  | RecompensaController.java:101 |
 | POST | `/api/recompensas/{id}/canjear` | ROLE_USER |  | RecompensaController.java:120 |
 
+### ReservaController
+
+| Método | Ruta | Acceso | Tipo | Código |
+|---|---|---|---|---|
+| POST | `/api/reservas` | authenticated (anyRequest) |  | ReservaController.java:45 |
+| GET | `/api/reservas/mias` | authenticated (anyRequest) |  | ReservaController.java:61 |
+| POST | `/api/reservas/{id}/cancelar` | authenticated (anyRequest) |  | ReservaController.java:70 |
+| GET | `/api/reservas/restaurante` | authenticated (anyRequest) |  | ReservaController.java:76 |
+| POST | `/api/reservas/{id}/estado` | authenticated (anyRequest) |  | ReservaController.java:85 |
+
 ### RestauranteController
 
 | Método | Ruta | Acceso | Tipo | Código |
 |---|---|---|---|---|
-| GET | `/api/restaurantes` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | RestauranteController.java:43 |
-| GET | `/api/restaurantes/{id}` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | RestauranteController.java:56 |
-| GET | `/api/restaurantes/cercanos` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | RestauranteController.java:65 |
-| GET | `/api/restaurantes/{id}/stats` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | RestauranteController.java:77 |
-| GET | `/api/restaurantes/{id}/stats-avanzadas` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | RestauranteController.java:88 |
-| GET | `/api/restaurantes/{id}/estadisticas` | ROLE_USER | ROLE_RESTAURANT | ROLE_ADMIN |  | RestauranteController.java:99 |
-| POST | `/api/restaurantes` | ROLE_RESTAURANT |  | RestauranteController.java:115 |
-| PUT | `/api/restaurantes/{id}` | ROLE_RESTAURANT |  | RestauranteController.java:129 |
-| POST | `/api/restaurantes/{id}/imagen` | ROLE_RESTAURANT | multipart | RestauranteController.java:141 |
-| DELETE | `/api/restaurantes/{id}` | ROLE_RESTAURANT |  | RestauranteController.java:157 |
+| GET | `/api/restaurantes` | permitAll |  | RestauranteController.java:58 |
+| GET | `/api/restaurantes/{id}` | permitAll |  | RestauranteController.java:71 |
+| GET | `/api/restaurantes/cercanos` | permitAll |  | RestauranteController.java:80 |
+| GET | `/api/restaurantes/{id}/top-fans` | permitAll |  | RestauranteController.java:92 |
+| GET | `/api/restaurantes/{id}/stats` | permitAll |  | RestauranteController.java:145 |
+| GET | `/api/restaurantes/{id}/insights` | permitAll |  | RestauranteController.java:157 |
+| GET | `/api/restaurantes/{id}/stats-avanzadas` | permitAll |  | RestauranteController.java:169 |
+| GET | `/api/restaurantes/{id}/estadisticas` | permitAll |  | RestauranteController.java:180 |
+| POST | `/api/restaurantes` | ROLE_RESTAURANT |  | RestauranteController.java:196 |
+| PUT | `/api/restaurantes/{id}` | ROLE_RESTAURANT |  | RestauranteController.java:210 |
+| POST | `/api/restaurantes/{id}/imagen` | ROLE_RESTAURANT | multipart | RestauranteController.java:222 |
+| DELETE | `/api/restaurantes/{id}` | ROLE_RESTAURANT |  | RestauranteController.java:238 |
 
 ### TestController
 
@@ -143,4 +174,10 @@
 | POST | `/api/usuarios/{id}/change-password` | ROLE_USER |  | UsuarioController.java:111 |
 | POST | `/api/usuarios/{id}/upload-photo` | ROLE_USER | multipart | UsuarioController.java:129 |
 | POST | `/api/usuarios/identificar-qr` | ROLE_RESTAURANT |  | UsuarioController.java:138 |
+
+### WalletController
+
+| Método | Ruta | Acceso | Tipo | Código |
+|---|---|---|---|---|
+| GET | `/api/wallet/pass` | ROLE_USER |  | WalletController.java:30 |
 

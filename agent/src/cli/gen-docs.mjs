@@ -20,7 +20,7 @@ function api() {
 
 ## Convenciones
 - Base URL: local \`http://localhost:8081\`; producción en Render (ver \`DEPLOYMENT.md\`).
-- Autenticación: JWT en la cabecera \`Authorization: Bearer <token>\`, obtenido en \`/api/auth/login\` (cliente), \`/api/auth/login-restaurante\` (restaurante) o \`/api/auth/login-admin\` (admin).
+- Autenticación: JWT en la cabecera \`Authorization: Bearer <token>\`, obtenido en \`/api/auth/login\` (cliente), \`/api/auth/login-restaurante\` (restaurante) o \`/api/auth/login-admin\` (admin); los clientes también pueden obtenerlo con \`/api/auth/google\`, \`/api/auth/apple\` o \`/api/auth/otp/verify\` (SMS).
 - Roles (autoridades de Spring Security): \`ROLE_USER\` (cliente), \`ROLE_RESTAURANT\`, \`ROLE_ADMIN\`. "authenticated (anyRequest)" = cualquier usuario autenticado cuando ninguna regla específica casa.
 - Subidas multipart (máx. 5 MB; JPG/PNG/WEBP): promociones usan el campo \`imagen\`; la foto de restaurante usa \`file\`; la foto de perfil de usuario usa su propio endpoint.
 - Errores: \`BadRequestException\` → 400, \`ResourceNotFoundException\` → 404, acceso denegado → 403, login incorrecto → 401, demasiados intentos de login → 429.

@@ -9,3 +9,6 @@ Authentication uses JWT.
 Roles:
 - ROLE_USER
 - ROLE_RESTAURANT
+- ROLE_ADMIN
+
+Detalle completo y estado de cada hallazgo: `SECURITY.md` en la raíz.

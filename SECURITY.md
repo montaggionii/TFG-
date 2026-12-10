@@ -10,7 +10,7 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **Problema**: no comprobaban que el solicitante fuera el propio restaurante. Cualquier cuenta autenticada (cliente, restaurante ajeno) podía leer la facturación e historial completo de cualquier restaurante.
 - **Impacto**: fuga de datos de negocio sensibles (ingresos, ticket medio, historial de movimientos) entre restaurantes competidores o hacia cualquier cliente.
 - **Solución**: `requireOwner(...)` añadido a ambos endpoints (mismo patrón ya usado en el resto del código). Verificado empíricamente antes/después del arreglo. Ver `AGENT_TASKS.md` (FID-005).
-- **Estado**: corregido en `agent/fidelyfood-autonomous`, pendiente de integrar a `main` y reiniciar el backend en desarrollo.
+- **Estado**: ✅ integrado en `main` (`RestauranteService.obtenerStats`/`obtenerStatsAvanzadas` llaman a `requireOwner`; `/insights` reutiliza esa comprobación).
 
 ### 2. Sin rate-limiting en login + enumeración de emails
 - **Riesgo**: Medio-Alto.
@@ -18,7 +18,7 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **Problema**: (a) sin límite de intentos, permitía fuerza bruta de contraseñas; (b) "email no registrado" devolvía 404 y "contraseña incorrecta" devolvía 500 — la diferencia de código HTTP permitía enumerar qué emails están registrados.
 - **Impacto**: cuentas comprometibles por fuerza bruta una vez la app sea pública; reconocimiento de cuentas válidas para un atacante.
 - **Solución**: `LoginRateLimitFilter` (8 fallos/10 min por IP+email → 429) + ambos casos devuelven 401 idéntico. Ver `AGENT_TASKS.md` (FID-001).
-- **Estado**: corregido en `agent/fidelyfood-autonomous`, pendiente de integrar y reiniciar.
+- **Estado**: ✅ integrado en `main` (`LoginRateLimiter`: `MAX_FAILURES = 8`, `WINDOW = 10 min`; el filtro cubre `/api/auth/login`, `/login-restaurante` y `/login-admin`).
 
 ### 3. Swagger/OpenAPI público
 - **Riesgo**: Bajo-Medio (divulgación de información).
@@ -43,10 +43,10 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 ### 11. Fuga del hash de contraseña de restaurantes vía el listado de promociones
 - **Riesgo**: Alto (OWASP API3:2023 — Broken Object Property Level Authorization / excessive data exposure).
 - **Ubicación**: `GET /api/promociones` y `GET /api/promociones/restaurante/{id}`.
-- **Problema**: `PromocionController` devuelve la entidad `Promocion` directamente (sin DTO), y esta arrastra la entidad `Restaurante` completa —incluido el hash bcrypt de `password`— en el campo anidado `restaurante`. El `GET` de `/api/promociones/**` está abierto a cualquier rol autenticado (`ROLE_USER`, `ROLE_RESTAURANT`, `ROLE_ADMIN`), por diseño: es el listado público de ofertas que ve cualquier cliente.
+- **Problema**: `PromocionController` devuelve la entidad `Promocion` directamente (sin DTO), y esta arrastra la entidad `Restaurante` completa —incluido el hash bcrypt de `password`— en el campo anidado `restaurante`. El `GET` de `/api/promociones/**` es el listado de ofertas que ve cualquier cliente; cuando se detectó estaba abierto a cualquier rol autenticado y hoy es público también sin sesión (modo invitado, `SecurityConfig`), lo que hace aún más importante este arreglo.
 - **Impacto**: cualquier cliente recién autoregistrado (gratis, sin fricción) podía leer el hash bcrypt real de cualquier restaurante con al menos una promoción y atacarlo offline. Verificado empíricamente antes de corregir: un cliente de prueba desechable obtuvo el hash real de una cuenta de restaurante sembrada vía `GET /api/promociones`.
 - **Solución**: `@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)` en `Restaurante.password` (y en `Usuario.password`, mismo patrón, defensa en profundidad) — Jackson deja de serializarlo en cualquier respuesta JSON, pero lo sigue aceptando al deserializar peticiones entrantes, necesario porque `PUT /api/restaurantes/{id}` reutiliza ese mismo campo para permitir cambiar la contraseña. Se descartó `@JsonIgnore` porque también bloquea la deserialización y habría roto esa función en silencio.
-- **Estado**: corregido en `agent/fidelyfood-autonomous`, con test de regresión E2E (`security-promotion-password-leak.spec.ts`), pendiente de PR/revisión humana y de reiniciar el backend de desarrollo. Ver `AGENT_TASKS.md` (FID-017).
+- **Estado**: ✅ integrado en `main` (`@JsonProperty(access = WRITE_ONLY)` en `Restaurante.password` y `Usuario.password`), con test de regresión E2E `frontend/e2e/security-promotion-password-leak.spec.ts`. Ver `AGENT_TASKS.md` (FID-017).
 
 ### 12. RCE crítica en `piscina` (dependencia de build de Angular) — ✅ CORREGIDO
 - **Riesgo**: Crítico (`npm audit`, CVSS alto, [GHSA-67c8-pqhq-4rmx](https://github.com/advisories/GHSA-67c8-pqhq-4rmx)), pero alcance limitado a build-time.
@@ -54,7 +54,7 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **Problema**: gadget de *prototype pollution* en las opciones del `ThreadPool` que, combinado con contaminación de `Object.prototype` en cualquier otra dependencia, permite ejecución remota de código en los worker threads de Node.
 - **Impacto**: solo afecta a la cadena de build (`devDependencies`), nunca al código servido al navegador — `npm audit --omit=dev` daba 0 antes y sigue dando 0. Aun así, severidad crítica + RCE en una herramienta que corre en cada build/CI justifica arreglo inmediato.
 - **Solución**: override en `frontend/package.json` (`"overrides": {"piscina": "5.3.2"}`) a la primera versión parcheada dentro de la misma rama 5.x, sin saltar la versión de `@angular-devkit/build-angular` ni de Angular. Ver `AGENT_TASKS.md` (FID-020).
-- **Estado**: ✅ corregido en `agent/fidelyfood-autonomous`, pendiente de PR/revisión humana.
+- **Estado**: ✅ integrado en `main` (`frontend/package.json` → `"overrides": {"piscina": "5.3.2"}`).
 
 ### 13. Agent Layer: enmascarado de columnas sensibles en `query_database` evitable con un alias — ✅ CORREGIDO
 - **Riesgo**: Alto (mismo patrón que el hallazgo #11 — fuga de hash de contraseña — pero en la herramienta MCP del propio agente, no en la API REST).
@@ -63,7 +63,7 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **Impacto**: cualquier ejecución del agente (humana o autónoma) que generara o recibiera por error una consulta con ese alias — incluido texto de un issue/PR ya tratado como "dato no confiable" pero que aun así puede sugerir una consulta así — podía leer hashes de contraseña reales de `restaurante`/`usuario` sin que se pidiera ninguna aprobación, al tratarse de una herramienta de "solo lectura" de la lista segura.
 - **Solución**: `parseTable` ahora también resuelve, para cada columna del `SELECT`, su expresión de origen (quitando `AS alias` o un alias final sin `AS`, y el prefijo de tabla) y la enmascara si esa expresión *contiene* el patrón sensible — cubre alias con/sin `AS`, columnas calificadas (`restaurante.password AS pw`) y la columna envuelta en una función (`REVERSE(password) AS pw`). No cambia el comportamiento ya existente (enmascarado por el nombre de salida) cuando no hay alias.
 - **Verificación real**: reproducido el fallo contra el código anterior (`SELECT password AS foo FROM restaurante` devolvía el hash en claro) y confirmado que con el fix queda `[MASKED]`. 8 tests unitarios nuevos (`agent/test/database.test.mjs`, sin necesitar MySQL real) cubren el bypass con y sin `AS`, columna calificada, columna envuelta en función, y que las columnas no sensibles con alias siguen sin enmascararse. Suite completa del Agent Layer: 50/50 passed (42 previos + 8 nuevos).
-- **Estado**: ✅ corregido en `agent/fidelyfood-autonomous`, pendiente de PR/revisión humana. Ver `AGENT_TASKS.md` (FID-022).
+- **Estado**: ✅ integrado en `main` (`parseTable` en `agent/src/tools/database.mjs`, tests en `agent/test/database.test.mjs`). Ver `AGENT_TASKS.md` (FID-022).
 
 ### 14. Contraseña de administrador por defecto (`admin123`) en el código fuente — ✅ CORREGIDO
 
@@ -87,10 +87,11 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **Problema**: un atacante que reparte intentos entre muchas cuentas distintas desde la misma IP no se ve frenado.
 - **Solución propuesta**: añadir un segundo límite, más laxo, solo por IP, si se detecta este patrón de abuso en producción.
 
-### 8. Persistencia de `uploads/` en producción
-- **Riesgo**: Medio (pérdida de datos, no confidencialidad).
-- **Problema**: los ficheros subidos (fotos de perfil/restaurante) viven en disco local; la mayoría de plataformas de hosting tienen sistema de ficheros efímero.
-- **Solución propuesta**: volumen persistente (Railway) o almacenamiento tipo S3-compatible antes de un despliegue serio con usuarios subiendo imágenes.
+### 8. Persistencia de `uploads/` en producción — parcialmente resuelto
+- **Riesgo**: Bajo-Medio (pérdida de datos, no confidencialidad).
+- **Resuelto**: las fotos de restaurante y de promoción ya no van a disco: se guardan como data URI en la BD (`ImagenUtil`, columnas LONGTEXT `restaurantes.foto` y `promociones.imagen_url`).
+- **Pendiente**: la foto de perfil de usuario sigue escribiéndose en `uploads/perfiles/` (`UsuarioService`), que se pierde en cada redeploy con disco efímero (Render).
+- **Solución propuesta**: aplicar el mismo patrón (data URI en BD) a la foto de perfil, o usar almacenamiento persistente/S3-compatible.
 
 ### 9. Clave de Google Maps sin restricción de dominio verificada
 - **Riesgo**: Bajo (abuso de cuota, no de datos).
