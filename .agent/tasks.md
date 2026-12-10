@@ -882,6 +882,26 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   test` → 114 passed/18 skipped/0 failed (105 ya documentados + 9 nuevos, sin regresión). Sin cambios de
   backend/frontend. Detalle completo en `AGENT_TASKS.md` (AGT-077), que también lista los módulos que
   siguen sin test propio (`github.mjs`, `project.mjs`, `services.mjs`, `skills.mjs`).
+- **AGT-078** (P3, agent/testing) · `REVIEW` — 2026-12-10: rama al día con `main`, sin tarea `TODO` nueva.
+  Se retomó la lista de módulos de `agent/src/tools/` sin test propio que dejó el cierre de AGT-077
+  (`github.mjs`, `project.mjs`, `services.mjs`, `skills.mjs`). Elegido `project.mjs` (`list_files`,
+  `read_file`, `write_file`, `search_code`, `inspect_project`, `inspect_architecture`): `write_file` es la
+  única herramienta `risk: "write"` de uso habitual en todo este backlog, y solo se ejercitaba de forma
+  indirecta en `registry.test.mjs`/`roster.test.mjs`. Sin hallazgo de seguridad nuevo (los 6 controles de
+  `write_file` ya estaban bien ordenados; de paso se revisaron también `github.mjs` — `classifyGh` clasifica
+  `gh pr create`/`merge`/etc. correctamente como aprobación antes de llegar a `execClassified`, sin el
+  bypass de AGT-077 — y `skills.mjs` — `read_skill` valida el nombre con una regex sin barras ni puntos, sin
+  traversal posible —, también sin hallazgo). 12 tests nuevos (`agent/test/project-tool.test.mjs`) contra un
+  repositorio git real: `list_files`/`search_code` excluyen `node_modules`/`.env`; `read_file` numera líneas,
+  respeta `start_line`/`end_line` y rechaza archivos por encima de 1 MiB; `write_file` rechaza contenido por
+  encima de 1 MiB, permite reescribir sin aprobación un archivo que el propio agente ya escribió en la misma
+  sesión (`ctx.touched`, nunca antes probado, a diferencia del choque con trabajo humano que sí cubría
+  `registry.test.mjs`), confirma que `AGENT_ALLOW_ANY_BRANCH=1` es la única forma de escribir fuera de
+  `agent/*`, y queda `denied` en `production` aunque el archivo sea nuevo; `inspect_project`/
+  `inspect_architecture` devuelven la forma esperada contra el repo real. `npm --prefix agent test` → 126
+  passed/18 skipped/0 failed (114 ya documentados + 12 nuevos, sin regresión); sin cambios de
+  backend/frontend. Detalle completo en `AGENT_TASKS.md` (AGT-078), que también lista los módulos que
+  siguen sin test propio (`github.mjs`, `services.mjs`, `skills.mjs`).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -893,7 +913,7 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (62 días, 77 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (63 días, 78 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, entre otras). Escalado por notificación el 2026-12-01 y de
   nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**: hasta
