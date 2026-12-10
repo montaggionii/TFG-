@@ -22,6 +22,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,6 +44,12 @@ class AuthJwtIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private progresa.springboot_tfg.security.JwtUtil jwtUtil;
+
+    @Autowired
+    private progresa.springboot_tfg.dao.RestauranteDAO restauranteDAO;
 
     @Value("${app.jwt.secret}")
     private String jwtSecret;
@@ -192,6 +199,13 @@ class AuthJwtIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("nombre", "Restaurante Test", "email", email, "password", PASSWORD,
                                 "direccion", "Calle Test 1", "ciudad", "Madrid", "telefono", "600000000"))))
+                .andExpect(status().isOk());
+
+        // El alta queda pendiente hasta que un admin la aprueba (ver RestauranteAprobacionIntegrationTest)
+        long id = restauranteDAO.findByEmail(email).orElseThrow().getId();
+        mockMvc.perform(patch("/api/admin/businesses/" + id + "/status")
+                        .header("Authorization", "Bearer " + jwtUtil.generateToken("admin@fidelyfood.local", "ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}"))
                 .andExpect(status().isOk());
 
         MvcResult res = mockMvc.perform(post("/api/auth/login-restaurante")

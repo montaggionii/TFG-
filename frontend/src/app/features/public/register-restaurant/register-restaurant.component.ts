@@ -71,7 +71,8 @@ export class RegisterRestaurantComponent {
     this.authService.registerRestaurante(registrationData).subscribe({
       next: async () => {
         await loading.dismiss();
-        this.mostrarToast('¡Bienvenido! Tu restaurante ya es visible en el mapa.', 'success');
+        // El alta queda pendiente: un administrador debe aprobar el restaurante antes de que pueda entrar
+        this.mostrarToast('Solicitud enviada. Un administrador revisará tu restaurante y podrás entrar cuando lo apruebe.', 'success', 6000);
         this.navCtrl.navigateRoot('/login');
       },
       error: async (err: any) => {
@@ -81,11 +82,11 @@ export class RegisterRestaurantComponent {
     });
   }
 
-  private async mostrarToast(message: string, color: string) {
+  private async mostrarToast(message: string, color: string, duration = 3000) {
     const toast = await this.toastCtrl.create({
       message,
       color,
-      duration: 3000,
+      duration,
       position: 'top'
     });
     toast.present();

@@ -111,12 +111,17 @@ public class PromocionService {
     }
 
 
+    /** Catálogo público: sin promociones de restaurantes pendientes de aprobación o dados de baja. */
     public List<Promocion> obtenerTodas() {
-        return promocionDAO.findAll();
+        return promocionDAO.findAll().stream()
+                .filter(p -> RestauranteService.estaOperativo(p.getRestaurante()))
+                .toList();
     }
 
     public List<Promocion> obtenerPorRestaurante(Long restauranteId) {
-        return promocionDAO.findByRestauranteId(restauranteId);
+        return promocionDAO.findByRestauranteId(restauranteId).stream()
+                .filter(p -> RestauranteService.estaOperativo(p.getRestaurante()))
+                .toList();
     }
 
     public void validarRestauranteAutenticado(Long restauranteId, String emailRestaurante) {

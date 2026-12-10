@@ -69,6 +69,10 @@ public class RestauranteService {
         restaurante.setCiudad(dto.getCiudad());
         restaurante.setTelefono(dto.getTelefono());
         restaurante.setRole(Role.ROLE_RESTAURANT);
+        // El alta es pública: el restaurante queda PENDIENTE (inactivo) hasta que un
+        // administrador lo apruebe desde el panel (PATCH /api/admin/businesses/{id}/status).
+        // Mientras tanto no puede iniciar sesión ni aparece en el catálogo.
+        restaurante.setActive(false);
 
         return restauranteDAO.save(restaurante);
     }
@@ -99,6 +103,13 @@ public class RestauranteService {
 
         if (!passwordEncoder.matches(dto.getPassword(), restaurante.getPassword())) {
             throw new SecurityException("Credenciales incorrectas");
+        }
+        // Solo tras comprobar la contraseña (no revela qué emails existen)
+        if (!estaOperativo(restaurante)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    Boolean.TRUE.equals(restaurante.getDeleted())
+                            ? "Esta cuenta de restaurante ya no está disponible."
+                            : "Tu restaurante está pendiente de aprobación por un administrador.");
         }
 
         String token = jwtUtil.generateToken(
@@ -133,12 +144,21 @@ public class RestauranteService {
         );
     }
 
+    /**
+     * Activo y no eliminado. {@code active == null} cuenta como activo: son filas
+     * anteriores a la columna, que ya operaban, y no deben quedarse fuera.
+     */
+    public static boolean estaOperativo(Restaurante r) {
+        return r != null && !Boolean.FALSE.equals(r.getActive()) && !Boolean.TRUE.equals(r.getDeleted());
+    }
+
     public List<RestauranteDTO> obtenerTodosDTO() {
-        return restauranteDAO.findAll().stream().map(this::toDTO).toList();
+        return restauranteDAO.findAll().stream().filter(RestauranteService::estaOperativo).map(this::toDTO).toList();
     }
 
     public List<RestauranteDTO> obtenerCercanosDTO(double lat, double lng, double radioKm) {
         return restauranteDAO.findAll().stream()
+                .filter(RestauranteService::estaOperativo)
                 .filter(r -> r.getLatitud() != null && r.getLongitud() != null)
                 .filter(r -> distanciaKm(lat, lng, r.getLatitud(), r.getLongitud()) <= radioKm)
                 .map(this::toDTO)
@@ -147,6 +167,7 @@ public class RestauranteService {
 
     public RestauranteDTO obtenerPorIdDTO(Long id) {
         Restaurante r = restauranteDAO.findById(id)
+                .filter(RestauranteService::estaOperativo)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Restaurante no encontrado"));
         return toDTO(r);

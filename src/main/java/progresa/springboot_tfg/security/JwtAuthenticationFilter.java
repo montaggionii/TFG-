@@ -10,6 +10,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import progresa.springboot_tfg.dao.RestauranteDAO;
+import progresa.springboot_tfg.service.RestauranteService;
 
 import java.io.IOException;
 import java.util.List;
@@ -18,9 +20,11 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final RestauranteDAO restauranteDAO;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil) {
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, RestauranteDAO restauranteDAO) {
         this.jwtUtil = jwtUtil;
+        this.restauranteDAO = restauranteDAO;
     }
 
     @Override
@@ -54,6 +58,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String email = claims.getSubject();
                 String role = claims.get("role", String.class); // ROLE_USER / ROLE_RESTAURANT
+
+                // Un restaurante pendiente de aprobación, desactivado o eliminado no opera
+                // aunque conserve un token emitido antes (el token dura 10 h).
+                if ("ROLE_RESTAURANT".equals(role) && restauranteDAO.findByEmail(email)
+                        .filter(RestauranteService::estaOperativo).isEmpty()) {
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
 
 
                 UsernamePasswordAuthenticationToken authentication =

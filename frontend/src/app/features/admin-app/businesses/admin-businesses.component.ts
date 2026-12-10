@@ -9,6 +9,7 @@ import {
   closeCircleOutline,
   createOutline,
   filterOutline,
+  hourglassOutline,
   locationOutline,
   refreshOutline,
   saveOutline,
@@ -49,6 +50,7 @@ export class AdminBusinessesComponent implements OnInit {
   totalBusinesses = 0;
   activeBusinesses = 0;
   inactiveBusinesses = 0;
+  pendingBusinesses = 0;
   businessesWithCity = 0;
 
   editForm = this.fb.group({
@@ -70,6 +72,7 @@ export class AdminBusinessesComponent implements OnInit {
       closeCircleOutline,
       createOutline,
       filterOutline,
+      hourglassOutline,
       locationOutline,
       refreshOutline,
       saveOutline,
@@ -125,6 +128,7 @@ export class AdminBusinessesComponent implements OnInit {
         this.totalBusinesses = response?.totalBusinesses ?? this.businesses.length;
         this.activeBusinesses = response?.activeBusinesses ?? this.businesses.filter(item => item.active).length;
         this.inactiveBusinesses = response?.inactiveBusinesses ?? this.businesses.filter(item => !item.active).length;
+        this.pendingBusinesses = response?.pendingBusinesses ?? this.businesses.filter(item => item.pendingApproval).length;
         this.businessesWithCity = response?.withCity ?? this.businesses.filter(item => !!item.ciudad).length;
         this.loading = false;
         if (this.selected) this.refreshSelectedFromList();
@@ -200,11 +204,14 @@ export class AdminBusinessesComponent implements OnInit {
   async toggleActive(item = this.selected): Promise<void> {
     if (!item?.id) return;
     const next = !item.active;
+    const aprobando = next && !!item.pendingApproval;
     const confirmed = await this.confirm(
-      next ? 'Activar negocio' : 'Desactivar negocio',
-      next
-        ? 'El negocio volverá a estar operativo para el panel administrativo.'
-        : 'El negocio quedará inactivo, conservando su histórico y movimientos.'
+      aprobando ? 'Aprobar negocio' : next ? 'Activar negocio' : 'Desactivar negocio',
+      aprobando
+        ? 'El negocio podrá iniciar sesión, aparecerá en el catálogo y podrá asignar puntos.'
+        : next
+          ? 'El negocio volverá a estar operativo para el panel administrativo.'
+          : 'El negocio quedará inactivo: no podrá iniciar sesión ni operar, y conservará su histórico.'
     );
     if (!confirmed) return;
 
@@ -215,7 +222,7 @@ export class AdminBusinessesComponent implements OnInit {
           this.selected = { ...this.selected, ...updated };
           this.patchForm(this.selected);
         }
-        await this.toast(next ? 'Negocio activado' : 'Negocio desactivado');
+        await this.toast(aprobando ? 'Negocio aprobado' : next ? 'Negocio activado' : 'Negocio desactivado');
       },
       error: async (err) => this.toast(err.error?.message || 'No se pudo cambiar el estado.', 'danger')
     });
@@ -270,6 +277,7 @@ export class AdminBusinessesComponent implements OnInit {
     this.businesses = this.businesses.map(item => item.id === updated.id ? { ...item, ...updated } : item);
     this.activeBusinesses = this.businesses.filter(item => item.active).length;
     this.inactiveBusinesses = this.businesses.filter(item => !item.active).length;
+    this.pendingBusinesses = this.businesses.filter(item => item.pendingApproval).length;
     this.businessesWithCity = this.businesses.filter(item => !!item.ciudad).length;
   }
 
