@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="glass-toolbar">
     <ion-buttons slot="start">
-      <ion-button (click)="goBack()" class="back-btn">
+      <ion-button (click)="goBack()" class="back-btn" [attr.aria-label]="'common.back' | ffTranslate">
         <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
       </ion-button>
     </ion-buttons>

@@ -17,7 +17,7 @@
   <div class="user-card animate__animated animate__fadeInUp" *ngIf="usuario">
     <div class="user-header">
       <div class="avatar">
-        <img *ngIf="usuario.fotoPerfil" [src]="usuario.fotoPerfil" class="result-profile-img">
+        <img *ngIf="usuario.fotoPerfil" [src]="usuario.fotoPerfil" [alt]="'Foto de perfil de ' + (usuario.nombre || 'cliente')" class="result-profile-img">
         <ion-icon *ngIf="!usuario.fotoPerfil" name="person-outline"></ion-icon>
       </div>
       <div class="info">

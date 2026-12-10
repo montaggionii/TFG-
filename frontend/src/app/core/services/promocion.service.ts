@@ -33,8 +33,9 @@ export class PromocionService {
     return this.http.post<any>(`${this.apiUrl}/${id}/aplicar`, { usuarioId });
   }
 
-  canjearPromocion(usuarioId: number, promocionId: number): Observable<any> {
-    return this.http.post<any>(`${environment.apiUrl}/api/canjes`, { usuarioId, promocionId });
+  /** El backend identifica al cliente por el JWT; no se envía usuarioId. */
+  canjearPromocion(promocionId: number): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/api/canjes`, { promocionId });
   }
   updatePromocion(id: number, data: any): Observable<any> {
     if (data instanceof FormData) {

@@ -100,7 +100,7 @@ declare var google: any;
   standalone: true,
   imports: [CommonModule, IonicModule]
 })
-export class MapComponent implements AfterViewInit, OnDestroy {
+export class MapComponent implements AfterViewInit, OnDestroy, OnChanges {
   @ViewChild('mapContainer') mapElement!: ElementRef;
   
   @Input() center: { lat: number, lng: number } = { lat: 39.4699, lng: -0.3763 };
@@ -111,7 +111,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     this.updateMarkers();
   }
 
-  @Output() onMarkerClick = new EventEmitter<any>();
+  @Output() markerClick = new EventEmitter<any>();
   @Output() mapReady = new EventEmitter<any>();
 
   private mapsService = inject(MapsService);
@@ -314,7 +314,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     });
 
     marker.addListener('click', () => {
-      this.onMarkerClick.emit(m.data || m);
+      this.markerClick.emit(m.data || m);
       this.map.panTo(marker.getPosition());
     });
 

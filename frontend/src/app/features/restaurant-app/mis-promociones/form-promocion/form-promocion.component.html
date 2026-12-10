@@ -6,7 +6,7 @@
         <p class="subtitle">{{ promo ? 'Actualiza los detalles de tu oferta existente.' : 'Configura una nueva oferta para fidelizar a tus clientes.' }}</p>
       </div>
       <ion-buttons slot="end">
-        <ion-button class="close-btn" (click)="closeModal()">
+        <ion-button class="close-btn" (click)="closeModal()" aria-label="Cerrar">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </ion-buttons>
@@ -92,7 +92,7 @@
                   <ion-icon name="cloud-upload-outline"></ion-icon>
                   <span>{{ selectedFile ? selectedFile.name : (promo?.imagen ? 'Cambiar imagen...' : 'Seleccionar archivo...') }}</span>
                 </div>
-                <ion-button fill="clear" color="danger" class="clear-file-btn" *ngIf="selectedFile" (click)="clearFileSelection(); $event.stopPropagation()" style="z-index: 3;">
+                <ion-button fill="clear" color="danger" class="clear-file-btn" *ngIf="selectedFile" (click)="clearFileSelection(); $event.stopPropagation()" style="z-index: 3;" aria-label="Quitar archivo">
                   <ion-icon name="close-circle" slot="icon-only"></ion-icon>
                 </ion-button>
               </div>

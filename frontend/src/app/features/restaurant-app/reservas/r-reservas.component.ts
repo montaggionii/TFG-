@@ -1,7 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, ToastController } from '@ionic/angular';
-import { RouterLink } from '@angular/router';
 import { addIcons } from 'ionicons';
 import { calendarOutline, peopleOutline, checkmarkOutline, closeOutline, restaurantOutline } from 'ionicons/icons';
 import { ReservaService, Reserva } from '../../../core/services/reserva.service';
@@ -9,7 +8,7 @@ import { ReservaService, Reserva } from '../../../core/services/reserva.service'
 @Component({
   selector: 'app-r-reservas',
   standalone: true,
-  imports: [IonicModule, CommonModule, RouterLink],
+  imports: [IonicModule, CommonModule],
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar>

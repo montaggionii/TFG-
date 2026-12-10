@@ -3,8 +3,8 @@
     <ion-buttons slot="start"><ion-menu-button></ion-menu-button></ion-buttons>
     <ion-title>Reservas</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="createNew()"><ion-icon name="add-circle-outline" slot="icon-only"></ion-icon></ion-button>
-      <ion-button (click)="load()"><ion-icon name="refresh-outline" slot="icon-only"></ion-icon></ion-button>
+      <ion-button (click)="createNew()" aria-label="Nueva reserva"><ion-icon name="add-circle-outline" slot="icon-only"></ion-icon></ion-button>
+      <ion-button (click)="load()" aria-label="Actualizar"><ion-icon name="refresh-outline" slot="icon-only"></ion-icon></ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -105,7 +105,7 @@
                 </td>
                 <td data-label="Contacto">{{ item.clientPhone || item.clientEmail || '-' }}</td>
                 <td class="actions" data-label="Acciones">
-                  <ion-button size="small" fill="clear" (click)="select(item); $event.stopPropagation()">
+                  <ion-button size="small" fill="clear" (click)="select(item); $event.stopPropagation()" aria-label="Editar">
                     <ion-icon name="create-outline" slot="icon-only"></ion-icon>
                   </ion-button>
                 </td>
@@ -152,7 +152,7 @@
             <p>{{ selected?.businessName || 'Selecciona negocio y fecha' }}</p>
             <span class="status-pill" [ngClass]="statusClass(selected?.status || reservationForm.value.status || 'PENDING')">{{ statusLabel(selected?.status || reservationForm.value.status || 'PENDING') }}</span>
           </div>
-          <ion-button fill="clear" class="close-detail" (click)="closeDetail()">
+          <ion-button fill="clear" class="close-detail" (click)="closeDetail()" aria-label="Cerrar">
             <ion-icon name="close-circle-outline" slot="icon-only"></ion-icon>
           </ion-button>
         </div>
