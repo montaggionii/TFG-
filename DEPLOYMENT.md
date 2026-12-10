@@ -31,6 +31,8 @@ durante un tiempo un plan de despliegue en Railway que nunca llegó a ejecutarse
 ## Avisos operativos (gratis = comportamiento raro pero normal)
 
 - **Render Free**: la instancia se apaga por inactividad; la primera petición tarda ~50 s en despertar.
+- **Sin keep-alive**: el workflow `keep-alive-backend` se eliminó (2026-12-08). GitHub solo lo ejecutaba 2-3 veces al día y falló siempre (timeout de 120 s), así que no mantenía despierto el backend y solo generaba correos de fallo.
+- **Un solo servicio por plataforma**: Render → `fidelyfood-backend-api`; Vercel → `fidelyfoodapp`. Los proyectos Vercel duplicados (`fidelyfood`, `tfg-glf5`) están desconectados de Git.
 - **Aiven Free**: si la cuenta entra en inactividad, el servicio se puede quedar "Powered off" → Power on en el panel (el host se conserva; basta con redeployar Render si DNS falló durante el apagón).
 - **Importante**: el plan Free de MySQL de Aiven se **retira el 21/12/2026**. Antes de esa fecha migrar la BD (p. ej. Clever Cloud MySQL, o Supabase/Neon con PostgreSQL ajustando driver y dialecto en `application.properties` + `pom.xml`).
 
@@ -97,11 +99,11 @@ Las imágenes se guardan en la base de datos (data URI), así que sobreviven a l
 
 ```bash
 # 1) Simulación (no sube nada): muestra qué foto iría a cada promoción
-node scripts/subir-fotos-promociones.mjs --restaurante mexican --api https://fidelyfood-backend.onrender.com --dry-run
+node scripts/subir-fotos-promociones.mjs --restaurante mexican --api https://fidelyfood-backend-api.onrender.com --dry-run
 # 2) Subida real. La contraseña se pide por teclado (no se muestra ni se guarda) o se lee de FIDELYFOOD_PASSWORD
-node scripts/subir-fotos-promociones.mjs --restaurante mexican    --api https://fidelyfood-backend.onrender.com
-node scripts/subir-fotos-promociones.mjs --restaurante alabroster --api https://fidelyfood-backend.onrender.com
-node scripts/subir-fotos-promociones.mjs --restaurante venezuela  --api https://fidelyfood-backend.onrender.com
+node scripts/subir-fotos-promociones.mjs --restaurante mexican    --api https://fidelyfood-backend-api.onrender.com
+node scripts/subir-fotos-promociones.mjs --restaurante alabroster --api https://fidelyfood-backend-api.onrender.com
+node scripts/subir-fotos-promociones.mjs --restaurante venezuela  --api https://fidelyfood-backend-api.onrender.com
 ```
 
 - Es idempotente: las promociones que ya tienen su foto guardada se dejan como están (`--forzar` las sustituye).
@@ -114,9 +116,9 @@ Las contraseñas están cifradas en la base de datos (no se pueden recuperar), y
 
 ```bash
 # 1) Simulación: comprueba el login de administrador, qué restaurantes existen y si el backend ya tiene el endpoint
-node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend.onrender.com --dry-run
+node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend-api.onrender.com --dry-run
 # 2) Cambio real: genera una contraseña aleatoria por restaurante, la cambia, comprueba el login con ella y la escribe en el widget
-node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend.onrender.com
+node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend-api.onrender.com
 ```
 
 - La contraseña de administrador se pide por teclado (o `FIDELYFOOD_ADMIN_PASSWORD`); las nuevas **nunca se imprimen**: solo van al widget y a `~/.fidelyfood-passwords-pendientes.json` (permisos 600), que se borra cuando todo ha ido bien.
@@ -129,6 +131,6 @@ La contraseña de administrador **no está en la base de datos**: la lee el back
 
 ```bash
 node scripts/contrasena-admin.mjs preparar          # genera una nueva, la copia al portapapeles y la deja como PENDIENTE en el widget
-# Render → fidelyfood-backend → Environment → FIDELYFOOD_ADMIN_PASSWORD → pegar → Save → Manual Deploy
-node scripts/contrasena-admin.mjs confirmar --api https://fidelyfood-backend.onrender.com   # login real; si vale, pasa a ACTIVA en el widget
+# Render → fidelyfood-backend-api → Environment → FIDELYFOOD_ADMIN_PASSWORD → pegar → Save → Manual Deploy
+node scripts/contrasena-admin.mjs confirmar --api https://fidelyfood-backend-api.onrender.com   # login real; si vale, pasa a ACTIVA en el widget
 ```

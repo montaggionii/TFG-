@@ -4,8 +4,8 @@
 // se escribe aquí (prompt oculto) o se lee de FIDELYFOOD_ADMIN_PASSWORD; las contraseñas nuevas se generan
 // al azar, NUNCA se imprimen y solo se escriben en el widget (y en un archivo temporal 600 por seguridad).
 //
-//   node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend.onrender.com --dry-run
-//   node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend.onrender.com
+//   node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend-api.onrender.com --dry-run
+//   node scripts/resetear-contrasenas-restaurantes.mjs --api https://fidelyfood-backend-api.onrender.com
 //
 // Opciones: --dry-run (no cambia nada)  --emails a@x,b@y (por defecto los 3 restaurantes reales)
 //           --admin-email x  --widget <ruta del index.jsx>
@@ -72,7 +72,7 @@ for (let intento = 1; intento <= INTENTOS; intento++) {
 }
 if (!login.ok || !login.body?.token) {
   console.error(
-    "\nNinguna contraseña de administrador valió. La buena es el valor de FIDELYFOOD_ADMIN_PASSWORD en Render → fidelyfood-backend → Environment (pulsa el ojo para verla); " +
+    "\nNinguna contraseña de administrador valió. La buena es el valor de FIDELYFOOD_ADMIN_PASSWORD en Render → fidelyfood-backend-api → Environment (pulsa el ojo para verla); " +
       "si no hay ninguna definida, el backend usa la de por defecto del código.",
   );
   process.exit(1);
