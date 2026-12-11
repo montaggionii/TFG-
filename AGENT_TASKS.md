@@ -20,16 +20,17 @@ Pueden editarse a mano respetando el formato. El histórico anterior (FID-001…
 
 Eventos que crean tareas: `npm --prefix agent run event -- issue <n>` (issue de GitHub), `… error backend` (errores del log), `… feature "texto"` (funcionalidad nueva).
 
-**⚠️ 2026-12-10 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
-en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **63
-días**, 78 tareas —, CI en verde en el commit anterior, un merge con `main` ya produjo conflictos reales por
+**⚠️ 2026-12-11 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
+en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **64
+días**, 79 tareas —, CI en verde en el commit anterior, un merge con `main` ya produjo conflictos reales por
 primera vez el 2026-12-07, ver AGT-074). Incluye vulnerabilidades de seguridad reales ya corregidas
 pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028, AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, entre
 otras). Hace falta revisión/fusión humana del PR #51, no más tareas nuevas — ver
 el aviso en `.agent/tasks.md`.
-**AGT-007 (Aiven) es ahora urgente de verdad, no solo "pendiente de decisión": el plan Free de MySQL de
-Aiven se retira el 21/12/2026 (13 días desde hoy), sin decisión registrada en `.agent/decisions.md` ni
-migración en marcha — ver el Resultado de AGT-076 y el aviso enviado al usuario esta misma sesión.**
+**AGT-007 (Aiven) sigue urgente, no solo "pendiente de decisión": el plan Free de MySQL de
+Aiven se retira el 21/12/2026 (10 días desde hoy), sin decisión registrada en `.agent/decisions.md` ni
+migración en marcha — ver el Resultado de AGT-076 y el aviso enviado al usuario el 2026-12-08. Repetido
+hoy en el aviso de esta sesión por la cercanía del plazo.**
 
 <!-- TASKS:START -->
 
@@ -1325,6 +1326,23 @@ solo el ID (incluidas sus propias referencias internas a "AGT-068").
   **No se pudo verificar en este entorno**: nada relevante — a diferencia de AGT-075/077, esta tarea no tocó código de producción del Agent Layer, solo añadió tests contra comportamiento ya existente.
   **Resto del backlog `agent/` sin test directo tras esta sesión**: `github.mjs`, `services.mjs` y `skills.mjs` siguen sin test propio — candidatos para una futura sesión, mismo criterio de priorizar lógica propia real (el escalado SIGTERM→SIGKILL de `service_stop`/la detección de puerto ya ocupado de `service_start` en `services.mjs`, ya señalado en el cierre de AGT-072/077) sobre wrappers delgados como `github.mjs`/`skills.mjs` (ya auditados de paso al revisar `classifyGh`/la validación del nombre de skill en esta misma sesión, sin hallazgo).
   **Nota sobre el PR #51**: con este commit, **63 días abierto, 78 tareas acumuladas**. Sigue sin revisión/fusión humana — ver AGT-074 (riesgo de fusión futura) y AGT-076 (plazo de retirada de Aiven, ahora 11 días) para los dos motivos de escalado más urgentes todavía abiertos.
+
+### AGT-079 · `github.mjs` (`github_repo_info`/`github_list_issues`/`github_get_issue`/`github_list_prs`/`github_get_pr`/`github_list_commits`/`github_list_branches`/`github_create_pr`) sin test propio
+
+- **ID:** AGT-079
+- **Descripción:** Rama al día con `main` tras el merge inicial de esta sesión (sin conflictos). Sin tarea `TODO` nueva más allá de AGT-007/AGT-016 (ambas bloqueadas por decisión humana), se retomó la última entrada de la lista que dejó el cierre de AGT-078: `github.mjs` y `services.mjs`/`skills.mjs` sin test propio. Elegido `github.mjs`: es el módulo que decide, vía `classifyGh` (`agent/src/lib/policy.mjs`), qué llamadas a `gh` se ejecutan solas y cuáles exigen aprobación humana — misma clase de superficie de seguridad donde AGT-077 encontró un bypass real en `terminal.mjs`. Auditado primero sin tocar código: a diferencia de `run_command`/`git commit` (AGT-077), aquí no hay bypass posible, porque `classifyGh` nunca devuelve `allow` para `pr create`/`pr merge`/`pr close`/`pr comment`/`pr review`/`issue create`/`issue comment`/`issue close`/`release`/`auth`/`secret`/`workflow run` ni para `gh api` con método `POST`/`PUT`/`PATCH`/`DELETE` — es una clasificación estática del comando, no una capacidad por entorno (`requireCapability`), así que no depende de `AGENT_ENV` y no puede quedar "permitida por descuido" en `production` como sí le pasaba a `run_command`. Sin hallazgo de seguridad nuevo, solo cobertura, igual que `project.mjs` en AGT-078.
+- **Prioridad:** P3
+- **Área:** agent (testing)
+- **Estado:** REVIEW
+- **Dependencias:** —
+- **Archivos afectados:** `agent/test/github-tool.test.mjs` (nuevo).
+- **Criterios de aceptación:** `node --test agent/test/github-tool.test.mjs` pasa completo; `npm --prefix agent test` sin regresiones.
+- **Tests necesarios:** `node --test agent/test/github-tool.test.mjs`, `npm --prefix agent test` completo.
+- **Resultado:** Resuelta 2026-12-11 (rutina en la nube). Creado `agent/test/github-tool.test.mjs` (10 tests nuevos, el módulo no tenía ninguno propio), sustituyendo el binario real `gh` por un fake en `PATH` (mismo patrón que el `mvnw` falso de `terminal-tool.test.mjs`) que registra el argv exacto recibido en un archivo, para no depender de red ni de autenticación real y poder inspeccionar literalmente lo que le llega: `github_repo_info`/`github_list_issues`/`github_list_prs`/`github_get_pr`/`github_list_branches` se ejecutan directo (clasificados `allow` por `classifyGh`, sin aprobación) y construyen el argv esperado (`state`/`limit`/`number` tal cual los valida el esquema `zod`); `github_get_issue`/`github_get_pr` rechazan un `number` inválido (`-1`) por esquema antes de invocar `gh`; `github_list_commits` rechaza un intento de inyección en `branch` (`"main; rm -rf /"`) por el regex del esquema antes de tokenizar nada, y con un valor válido construye la URL `api` esperada; `github_create_pr` (`pr create`, en la lista `approval` de `classifyGh`) **siempre** exige `approval_id` humano, confirmado tanto en `local` como forzando `AGENT_ENV=production` (gh nunca se invoca en ningún caso sin aprobación, a diferencia del bypass real de AGT-077) y, una vez aprobada con `A.decide(id, "approved")`, sí ejecuta `gh pr create` con el argv exacto; un test dedicado confirma que un `title`/`body` con metacaracteres de shell (`` $(touch pwned) ``, `` ` `` , `;`, `&&`, `|`, `>`) llega **literal** al argv de `gh` (sin shell, sin interpretación: el archivo `pwned` nunca se crea) — mismo tipo de verificación empírica de "sin inyección" que exige `fidelyfood-qa-security.md`; `base`/`head` con formato inválido (espacio) se rechazan por esquema; y un fallo de `gh` (código de salida ≠ 0) propaga su `stderr` como mensaje de error, confirmado forzando `FAKE_GH_FAIL=1` sobre el fake. `npm --prefix agent test` → **136 passed, 0 failed, 18 skipped** (126 ya documentados + 10 nuevos, sin regresión).
+  **Verificación real en este entorno** (sin MySQL/backend/frontend real, igual que siempre en esta rutina): `node --test agent/test/github-tool.test.mjs` → **10/10 passed**. `npm --prefix agent test` completo → **136 passed, 18 skipped, 0 failed**. Solo se tocó `agent/test/` (archivo nuevo, sin tocar `agent/src/`); sin cambios de backend/frontend/`access-center`, así que no hizo falta repetir `mvn test`/`ng build`/`playwright test --list` (ya verificados sin cambios en sesiones anteriores y nada de esta sesión podía afectarlos).
+  **No se pudo verificar en este entorno**: el comportamiento real de `gh` autenticado contra GitHub de verdad (red/credenciales) — intencionalmente sustituido por el fake, igual que FID-022/AGT-072 sustituyeron MySQL/el repo real donde no hacía falta una base de datos o un remoto real para probar la lógica propia del módulo.
+  **Resto del backlog `agent/` sin test directo tras esta sesión**: `services.mjs` y `skills.mjs` siguen sin test propio (`skills.mjs` ya auditado de paso en AGT-078 sin hallazgo; `services.mjs` sigue siendo el candidato más valioso, por el escalado SIGTERM→SIGKILL de `service_stop` y la detección de puerto ya ocupado de `service_start`, señalado desde el cierre de AGT-072).
+  **Nota sobre el PR #51**: con este commit, **64 días abierto, 79 tareas acumuladas**. Sigue sin revisión/fusión humana. **AGT-007 (Aiven) ahora a 10 días del plazo del 21/12/2026** — se repite el aviso al usuario por notificación en esta sesión dado lo cerca que está ya la fecha.
 
 <!-- TASKS:END -->
 

@@ -902,6 +902,27 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   passed/18 skipped/0 failed (114 ya documentados + 12 nuevos, sin regresión); sin cambios de
   backend/frontend. Detalle completo en `AGENT_TASKS.md` (AGT-078), que también lista los módulos que
   siguen sin test propio (`github.mjs`, `services.mjs`, `skills.mjs`).
+- **AGT-079** (P3, agent/testing) · `REVIEW` — 2026-12-11: rama al día con `main`, sin tarea `TODO` nueva
+  más allá de AGT-007/AGT-016 (ambas bloqueadas por decisión humana). Se retomó la lista de módulos de
+  `agent/src/tools/` sin test propio que dejó el cierre de AGT-078 (`github.mjs`, `services.mjs`,
+  `skills.mjs`). Elegido `github.mjs`: decide, vía `classifyGh` (`agent/src/lib/policy.mjs`), qué llamadas
+  a `gh` se ejecutan solas y cuáles exigen aprobación humana — misma clase de superficie donde AGT-077
+  encontró un bypass real en `terminal.mjs`. Auditado primero sin tocar código: sin hallazgo, porque
+  `classifyGh` nunca devuelve `allow` para `pr create`/`pr merge`/`issue create`/`release`/`gh api
+  POST|PUT|PATCH|DELETE`, etc. — es clasificación estática del comando, no una `requireCapability` por
+  entorno, así que no depende de `AGENT_ENV` y no puede quedar "permitida por descuido" en `production`
+  como le pasaba a `run_command`. 10 tests nuevos (`agent/test/github-tool.test.mjs`), con un `gh` falso en
+  `PATH` (mismo patrón que el `mvnw` falso de `terminal-tool.test.mjs`) que registra el argv exacto
+  recibido, sin red ni autenticación real: las 5 herramientas de lectura se ejecutan sin aprobación y
+  construyen el argv esperado; `number`/`branch` inválidos (incluido un intento de inyección en `branch`,
+  `"main; rm -rf /"`) se rechazan por esquema antes de invocar `gh`; `github_create_pr` exige siempre
+  `approval_id`, confirmado también forzando `AGENT_ENV=production`, y tras aprobar ejecuta `gh pr create`
+  con el argv correcto; un test dedicado confirma que un `title`/`body` con metacaracteres de shell
+  (`$(touch pwned)`, `` ` ``, `;`, `&&`, `|`, `>`) llega literal a `gh` sin interpretarse (el archivo nunca
+  se crea); y un fallo de `gh` propaga su `stderr` como mensaje de error. `npm --prefix agent test` → 136
+  passed/18 skipped/0 failed (126 ya documentados + 10 nuevos, sin regresión); sin cambios de
+  backend/frontend. Detalle completo en `AGENT_TASKS.md` (AGT-079), que también lista los módulos que
+  siguen sin test propio (`services.mjs`, `skills.mjs`).
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -913,7 +934,7 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (63 días, 78 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (64 días, 79 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, entre otras). Escalado por notificación el 2026-12-01 y de
   nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**: hasta
