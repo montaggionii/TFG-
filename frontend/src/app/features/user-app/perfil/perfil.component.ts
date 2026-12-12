@@ -59,7 +59,6 @@ export class PerfilComponent implements OnInit {
   // ESTADOS DE MODALES
   isEditProfileOpen = false;
   isNotificationsOpen = false;
-  isSecurityOpen = false;
   isSupportOpen = false;
   isLanguageOpen = false;
   isAppearanceOpen = false;
@@ -75,8 +74,7 @@ export class PerfilComponent implements OnInit {
   esEmailInterno(email: string): boolean {
     return !!email && email.endsWith('@fidelyfood.local');
   }
-  securityData = { current: '', new: '', confirm: '' };
-  
+
   // PREFERENCIAS DE NOTIFICACIONES (Persistencia Local)
   notifPrefs = {
     push: true,
@@ -340,42 +338,6 @@ export class PerfilComponent implements OnInit {
         console.log('[PROFILE UPDATED]', updated);
       },
       error: () => this.showToast(this.i18n.instant('profile.toast.profileError'), 'danger')
-    });
-  }
-
-  openSecurity() {
-    console.log('[SECURITY OPEN]');
-    this.securityData = { current: '', new: '', confirm: '' };
-    this.isSecurityOpen = true;
-  }
-
-  saveSecurity() {
-    if (this.securityData.new !== this.securityData.confirm) {
-      this.showToast('Las contraseñas no coinciden', 'warning');
-      return;
-    }
-
-    // Mismo mínimo que el backend (UsuarioService.changePassword)
-    if (this.securityData.new.trim().length < 8) {
-      this.showToast('La contraseña debe tener al menos 8 caracteres', 'warning');
-      return;
-    }
-
-    if (!this.securityData.current) {
-      this.showToast('Introduce tu contraseña actual', 'warning');
-      return;
-    }
-
-    // Endpoint dedicado que verifica la contraseña actual (el PUT de perfil ya no cambia la contraseña)
-    this.usuarioService.changePassword(this.user.id, this.securityData.current, this.securityData.new).subscribe({
-      next: () => {
-        this.isSecurityOpen = false;
-        this.showToast('Contraseña actualizada correctamente', 'success');
-      },
-      error: (err) => this.showToast(
-        err?.status === 401 ? 'La contraseña actual no es correcta' : 'Error al cambiar la contraseña',
-        'danger'
-      )
     });
   }
 

@@ -145,6 +145,7 @@ public class PuntosController {
     @PostMapping("/sorpresa")
     @Transactional
     public ResponseEntity<Map<String, Object>> sorpresaDelDia(Authentication authentication) {
+        SecurityUtils.requireRole(authentication, "ROLE_USER");
         // Fila bloqueada: sin esto, N peticiones simultaneas cobraban N sorpresas el mismo dia
         Usuario usuario = usuarioDAO.lockByEmail(SecurityUtils.email(authentication))
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
