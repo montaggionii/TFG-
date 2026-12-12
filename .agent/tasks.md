@@ -924,6 +924,26 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   backend/frontend. Detalle completo en `AGENT_TASKS.md` (AGT-079), que también lista los módulos que
   siguen sin test propio (`services.mjs`, `skills.mjs`).
 
+- **AGT-080** (P1, security/agent) · `REVIEW` — 2026-12-12: al escribir los primeros tests de
+  `services.mjs` (`service_status`/`service_start`/`service_stop`/`agent_status`, candidato señalado desde
+  AGT-072/079 junto a `skills.mjs`) se encontró un bypass real de la misma clase que AGT-077: `service_start`/
+  `service_stop` sí exigen `requireCapability(ctx.profile, "allowServiceControl")`, pero `policy.json` marca
+  `"spring-boot:run"` (mvn) y `"start"` (npm) como `auto` sin mirar el entorno — `run_maven({goals:
+  ["spring-boot:run"]})` o `"npm start"`/`"npm run start"` vía `run_command`/`run_npm` arrancaban igual un
+  servidor de larga duración (el backend, con credenciales de BD reales en su entorno de proceso) aunque
+  `allowServiceControl` fuera `false` en `staging`/`production`, sin el chequeo de puerto ocupado ni quedar
+  registrado en `services.json`. Corregido en `terminal.mjs` (`execClassified`) combinando el veredicto de
+  `classifyArgv` con `requireCapability(ctx.profile, "allowServiceControl")` para esos dos casos — mismo
+  patrón que `gitCommitCapabilityVerdict` de AGT-077, sin tocar `policy.json`/`classifyArgv` ni cambiar nada
+  en `local`. 3 tests nuevos en `terminal-tool.test.mjs` (sin regresión en local, denegado en production) +
+  7 tests nuevos en `services-tool.test.mjs` (primeros de `services.mjs`: `service_status`, denegado sin
+  capacidad, puerto ya ocupado respetado, arranque/parada reales contra un servidor TCP de verdad,
+  `agent_status`). `npm --prefix agent test` → 146 passed/18 skipped/0 failed (136 ya documentados + 10
+  nuevos, sin regresión). Sin cambios de backend/frontend. Detalle completo en `AGENT_TASKS.md` (AGT-080),
+  que también lista el módulo que sigue sin test propio (`skills.mjs`, ya auditado sin hallazgo en AGT-078).
+  **PR #51**: 65 días abierto, 80 tareas acumuladas, sin revisión humana. **AGT-007 (Aiven) a 9 días del
+  plazo del 21/12/2026** — tercer aviso consecutivo.
+
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
   a "Production" en `fidelyfoodapp.vercel.app` — comprobar la pestaña "Deployments" tras cada fusión que
@@ -934,16 +954,18 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (64 días, 79 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (65 días, 80 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
-  AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, entre otras). Escalado por notificación el 2026-12-01 y de
-  nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**: hasta
-  entonces cada fusión de `main` en esta rama era limpia; ese día produjo los primeros conflictos reales, y
-  uno de ellos habría borrado en silencio un fix de seguridad ya cerrado (AGT-054) si se hubiera resuelto de
-  forma automática. **Y otro más (2026-12-09, AGT-077)**: un bypass real de `allowGitCommits` en producción
-  en la propia herramienta de ejecución genérica del agente (`run_command`), ya corregido en esta rama pero
-  sin desplegar como el resto. Cuanto más siga abierto el PR, más alto el riesgo de que una fusión futura
-  pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`.
+  AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, AGT-080, entre otras). Escalado por notificación el 2026-12-01
+  y de nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**:
+  hasta entonces cada fusión de `main` en esta rama era limpia; ese día produjo los primeros conflictos
+  reales, y uno de ellos habría borrado en silencio un fix de seguridad ya cerrado (AGT-054) si se hubiera
+  resuelto de forma automática. **Y otro más (2026-12-09, AGT-077; repetido 2026-12-12, AGT-080)**: dos
+  bypasses reales distintos de una capacidad por entorno (`allowGitCommits`, `allowServiceControl`) en la
+  propia herramienta de ejecución genérica del agente (`run_command`/`run_maven`/`run_npm`), ya corregidos en
+  esta rama pero sin desplegar como el resto. Cuanto más siga abierto el PR, más alto el riesgo de que una
+  fusión futura pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en
+  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 9 días del plazo del 21/12/2026, sin decisión ni migración visible.**
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU

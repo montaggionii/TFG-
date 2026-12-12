@@ -40,7 +40,7 @@ for (const [dir, name] of [["frontend", "ff-frontend-fixture"], ["agent", "ff-ag
   fs.mkdirSync(path.join(repo, dir));
   fs.writeFileSync(
     path.join(repo, dir, "package.json"),
-    JSON.stringify({ name, version: "1.0.0", scripts: { probe: "node -e \"console.log('PROBE:'+process.cwd())\"", ls: "node -e \"console.log('CUSTOM_LS_RAN')\"" } }),
+    JSON.stringify({ name, version: "1.0.0", scripts: { probe: "node -e \"console.log('PROBE:'+process.cwd())\"", ls: "node -e \"console.log('CUSTOM_LS_RAN')\"", start: "node -e \"console.log('START_RAN')\"" } }),
   );
 }
 fs.writeFileSync(path.join(repo, "package.json"), JSON.stringify({ name: "ff-root-fixture", version: "1.0.0", scripts: { probe: "node -e \"console.log('PROBE:'+process.cwd())\"" } }));
@@ -143,4 +143,45 @@ test("run_npm: los scripts 'directos' (ls/ci/install/outdated/audit/test) llaman
   const res = await call("run_npm", { project: "frontend", script: "ls" });
   assert.equal(res.ok, true, JSON.stringify(res));
   assert.doesNotMatch(res.output, /CUSTOM_LS_RAN/, "debe ejecutar 'npm ls', no 'npm run ls'");
+});
+
+test("run_maven: 'spring-boot:run' en local (allowServiceControl=true) se sigue permitiendo igual que antes (sin regresion)", async () => {
+  const res = await call("run_maven", { goals: ["spring-boot:run"] });
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.match(res.output, /ARGV:-B spring-boot:run/);
+});
+
+test("run_npm: 'start' (directo o via 'npm run start') en local se sigue permitiendo igual que antes (sin regresion)", async () => {
+  const direct = await call("run_command", { command: "npm start", cwd: "frontend" });
+  assert.equal(direct.ok, true, JSON.stringify(direct));
+  assert.match(direct.output, /START_RAN/);
+
+  const viaRunNpm = await call("run_npm", { project: "frontend", script: "start" });
+  assert.equal(viaRunNpm.ok, true, JSON.stringify(viaRunNpm));
+  assert.match(viaRunNpm.output, /START_RAN/);
+});
+
+test("run_maven/run_npm: en produccion (allowServiceControl=false) 'spring-boot:run'/'start' quedan denegados aunque policy.json los marque 'auto'", async () => {
+  process.env.AGENT_ENV = "production";
+  try {
+    const prodCtx = M.createContext({ agent: "test-terminal-prod-svc" });
+
+    const mavenRes = await M.invokeTool("run_maven", { goals: ["spring-boot:run"] }, prodCtx);
+    assert.equal(mavenRes.status, "denied", JSON.stringify(mavenRes));
+    assert.match(mavenRes.error, /allowServiceControl/);
+
+    const npmRunRes = await M.invokeTool("run_npm", { project: "frontend", script: "start" }, prodCtx);
+    assert.equal(npmRunRes.status, "denied", JSON.stringify(npmRunRes));
+    assert.match(npmRunRes.error, /allowServiceControl/);
+
+    const npmDirectRes = await M.invokeTool("run_command", { command: "npm start", cwd: "frontend" }, prodCtx);
+    assert.equal(npmDirectRes.status, "denied", JSON.stringify(npmDirectRes));
+    assert.match(npmDirectRes.error, /allowServiceControl/);
+
+    // Objetivos/scripts no relacionados con arrancar servidores siguen funcionando en production.
+    const compileRes = await M.invokeTool("run_maven", { goals: ["compile"] }, prodCtx);
+    assert.equal(compileRes.ok, true, "mvn compile no debe verse afectado por el fix de allowServiceControl");
+  } finally {
+    process.env.AGENT_ENV = "local";
+  }
 });

@@ -15,6 +15,17 @@ const SUBDIRS = { root: ".", frontend: "frontend", agent: "agent", "access-cente
 // produccion (allowGitCommits: false) para quien use run_command en vez de
 // las herramientas dedicadas. Se combina aqui el mismo requireCapability,
 // quedandonos con el veredicto mas restrictivo de los dos.
+//
+// Mismo problema con service_start/service_stop (services.mjs): si exigen
+// requireCapability(ctx.profile, "allowServiceControl") antes de arrancar el
+// backend/frontend, pero policy.json marca "spring-boot:run" (mvn.auto) y
+// "start" (npm.auto) como comandos "auto" sin mirar el entorno. run_maven
+// con goals:["spring-boot:run"], o "npm start"/"npm run start" via
+// run_command/run_npm, arrancaban igualmente un servidor de larga duracion
+// (con las credenciales de BD del entorno, en el caso del backend) aunque
+// allowServiceControl fuera false en staging/production — sin pasar por el
+// chequeo de puerto ocupado ni quedar registrados en services.json como
+// gestionados por el agente. Se combina aqui el mismo requireCapability.
 const SEVERITY = { allow: 0, approval: 1, deny: 2 };
 const stricter = (a, b) => (SEVERITY[a.decision] >= SEVERITY[b.decision] ? a : b);
 
@@ -27,10 +38,21 @@ function gitCommitCapabilityVerdict(argv, ctx) {
   return requireCapability(ctx.profile, "allowGitCommits");
 }
 
+function serviceControlCapabilityVerdict(argv, ctx) {
+  const base = path.basename(argv[0]);
+  const args = argv.slice(1);
+  const isSpringBootRun = (base === "mvn" || base === "mvnw") && args.includes("spring-boot:run");
+  const isNpmStart = base === "npm" && (args[0] === "start" || (args[0] === "run" && args[1] === "start"));
+  if (!isSpringBootRun && !isNpmStart) return null;
+  return requireCapability(ctx.profile, "allowServiceControl");
+}
+
 export async function execClassified(ctx, toolName, argv, { cwd, timeoutMs, auditArgs, env: extraEnv = {}, maxChars }) {
   let verdict = classifyArgv(argv, cwd);
   const gitVerdict = gitCommitCapabilityVerdict(argv, ctx);
   if (gitVerdict) verdict = stricter(verdict, gitVerdict);
+  const svcVerdict = serviceControlCapabilityVerdict(argv, ctx);
+  if (svcVerdict) verdict = stricter(verdict, svcVerdict);
   await guard(ctx, toolName, auditArgs ?? { argv, cwd }, verdict);
   const env = { ...(/(^|\/)(mvnw?|java)$/.test(argv[0]) ? javaEnv() : {}), ...extraEnv };
   return run(argv, { cwd, env, timeoutMs: Math.min(timeoutMs ?? policy.limits.commandTimeoutMs, policy.limits.commandTimeoutMs), maxChars: maxChars ?? policy.limits.maxOutputChars });
