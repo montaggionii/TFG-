@@ -943,6 +943,22 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   que también lista el módulo que sigue sin test propio (`skills.mjs`, ya auditado sin hallazgo en AGT-078).
   **PR #51**: 65 días abierto, 80 tareas acumuladas, sin revisión humana. **AGT-007 (Aiven) a 9 días del
   plazo del 21/12/2026** — tercer aviso consecutivo.
+- **AGT-081** (P3, agent/testing) · `REVIEW` — 2026-12-13: rama al día con `main` (0 commits de diferencia
+  en ambos sentidos), sin ningún commit nuevo que auditar. `npm audit` en `frontend/`/`agent/`/`access-center/`
+  tras `npm ci` limpio sin ninguna vulnerabilidad crítica/alta nueva. Sin tarea `TODO` nueva más allá de
+  AGT-007/AGT-016 (ambas bloqueadas por decisión humana), se cerró el último módulo de `agent/src/tools/`
+  sin test propio que dejó señalado AGT-080: `skills.mjs` (`list_skills`/`read_skill`), ya auditado sin
+  hallazgo de seguridad en AGT-078 (`read_skill` valida `name` con una regex `^[a-z-]+$` sin barras ni
+  puntos). 7 tests nuevos (`agent/test/skills-tool.test.mjs`): listado con/sin sección "## Propósito",
+  directorio sin `SKILL.md` excluido, `skills/fidelyfood` inexistente devuelve `[]`, lectura de una skill
+  válida, skill inexistente devuelve error con la lista de disponibles, y 6 variantes de `name` con
+  traversal/mayúsculas/punto/barra rechazadas por el esquema de Zod antes de tocar el filesystem — confirma
+  empíricamente lo que AGT-078 ya había concluido por lectura de código. `npm --prefix agent test` → **171
+  passed/0 failed/0 skipped** (164 ya documentados + 7 nuevos, sin regresión). Sin cambios de
+  backend/frontend/`access-center`. Con esto, los 10 módulos de `agent/src/tools/` tienen ya al menos un
+  test propio. Detalle completo en `AGENT_TASKS.md` (AGT-081).
+  **PR #51**: 66 días abierto, 81 tareas acumuladas, sin revisión humana. **AGT-007 (Aiven) a 8 días del
+  plazo del 21/12/2026** — cuarto aviso consecutivo.
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -954,7 +970,7 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (65 días, 80 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (66 días, 81 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, AGT-080, entre otras). Escalado por notificación el 2026-12-01
   y de nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**:
@@ -965,7 +981,7 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   propia herramienta de ejecución genérica del agente (`run_command`/`run_maven`/`run_npm`), ya corregidos en
   esta rama pero sin desplegar como el resto. Cuanto más siga abierto el PR, más alto el riesgo de que una
   fusión futura pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en
-  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 9 días del plazo del 21/12/2026, sin decisión ni migración visible.**
+  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 8 días del plazo del 21/12/2026, sin decisión ni migración visible.**
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU
