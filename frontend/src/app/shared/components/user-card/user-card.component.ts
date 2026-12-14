@@ -6,7 +6,9 @@ import { addIcons } from 'ionicons';
 import * as icons from 'ionicons/icons';
 import * as QRCode from 'qrcode';
 import { UsuarioService } from '../../../core/services/usuario.service';
-import { WalletService } from '../../../core/services/wallet.service';
+import { WalletDisponible, WalletService } from '../../../core/services/wallet.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CustomerI18nService } from '../../../core/i18n/customer-i18n.service';
 import { ToastController } from '@ionic/angular';
 import { CustomerTranslatePipe } from '../../../core/i18n/customer-translate.pipe';
 
@@ -30,6 +32,8 @@ export class UserCardComponent implements OnInit, OnChanges, AfterViewInit {
   private usuarioService = inject(UsuarioService);
   private walletService = inject(WalletService);
   private toastCtrl = inject(ToastController);
+  private i18n = inject(CustomerI18nService);
+  walletsDisponibles: WalletDisponible[] = this.walletService.disponibles();
   public icons = icons;
 
   constructor() {
@@ -78,13 +82,18 @@ export class UserCardComponent implements OnInit, OnChanges, AfterViewInit {
     setTimeout(() => this.generateLargeQRCode(), 200);
   }
 
-  async addToWallet() {
+  async addToWallet(cartera: WalletDisponible) {
     try {
-      this.walletService.addToWallet();
-    } catch {
+      if (cartera === 'apple') {
+        await this.walletService.addToAppleWallet();
+      } else {
+        await this.walletService.addToGoogleWallet();
+      }
+    } catch (err) {
+      const noConfigurado = err instanceof HttpErrorResponse && err.status === 503;
       const toast = await this.toastCtrl.create({
-        message: 'No se pudo abrir Wallet. Inténtalo de nuevo.',
-        duration: 2500,
+        message: this.i18n.instant(noConfigurado ? 'userCard.walletUnavailable' : 'userCard.walletError'),
+        duration: 3000,
         color: 'danger',
         position: 'top'
       });
