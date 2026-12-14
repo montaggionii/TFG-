@@ -1,5 +1,7 @@
 # Data Model
 
+> Resumen mínimo. El modelo completo y actualizado está en las entidades de `src/main/java/progresa/springboot_tfg/entity/` y en `DATABASE.md`.
+
 ## Usuario
 - id: Long
 - nombre: String
@@ -15,6 +17,6 @@
 
 ## MovimientoPuntos
 - puntos: int
-- tipo: ACUMULACION | CANJE
+- tipo: GANADOS | CANJEADOS
 - descripcion: String
 - fecha: LocalDateTime
