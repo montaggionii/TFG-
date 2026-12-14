@@ -74,6 +74,14 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **Pruebas E2E**: el test de login de admin lee `FIDELYFOOD_ADMIN_PASSWORD` y se omite si no está definida; `scripts/test-isolated.sh` genera una aleatoria por ejecución.
 - **Efecto conocido**: sin esa variable no hay acceso al panel de administración. `access-center` ya no muestra ninguna contraseña de admin si no está configurada.
 
+### 15. JWT aceptado como `?token=` en todo `/api/wallet/**` — ✅ ACOTADO
+
+- **Riesgo**: Bajo-medio (un token en la URL puede quedar en logs de proxies e historial del navegador).
+- **Ubicación**: `JwtAuthenticationFilter`.
+- **Problema**: el filtro aceptaba el JWT como parámetro de consulta en cualquier ruta que empezara por `/api/wallet/`, de modo que cualquier endpoint nuevo de Wallet lo heredaba sin quererlo.
+- **Corregido**: solo `GET /api/wallet/pass` (el `.pkpass` de Apple se abre como enlace directo en Safari, que no puede mandar cabeceras) y el stream SSE de puntos admiten `?token=`. `GET /api/wallet/google` exige la cabecera `Authorization`. `GET /api/wallet/logo.png` es público (Google Wallet lo descarga para pintar la tarjeta). Cobertura: `WalletIntegrationTest`.
+- **Pendiente**: el token sigue en la URL para el pase de Apple y el SSE; la alternativa (token de un solo uso y corta duración) no se ha aplicado.
+
 ## Pendientes (no corregidos todavía)
 
 ### 6. Sin revocación de JWT
