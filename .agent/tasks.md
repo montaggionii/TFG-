@@ -970,7 +970,7 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (66 días, 81 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (67 días, 81 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, AGT-080, entre otras). Escalado por notificación el 2026-12-01
   y de nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**:
@@ -981,7 +981,9 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   propia herramienta de ejecución genérica del agente (`run_command`/`run_maven`/`run_npm`), ya corregidos en
   esta rama pero sin desplegar como el resto. Cuanto más siga abierto el PR, más alto el riesgo de que una
   fusión futura pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en
-  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 8 días del plazo del 21/12/2026, sin decisión ni migración visible.**
+  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 7 días del plazo del 21/12/2026, sin decisión ni migración visible
+  — quinto aviso consecutivo (2026-12-14): a esta distancia del plazo, sin decisión tomada, la base de
+  datos de producción se retira por completo, no solo se apaga. Escalado de nuevo por notificación.**
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU
