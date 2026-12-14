@@ -75,7 +75,33 @@
 - [x] **`agent/`: vulnerabilidad crítica nueva en `cross-spawn`, dependencia de producción del servidor MCP (AGT-063)** — 2026-12-01: rama al día con `main`; AGT-007/016 reconfirmadas bloqueadas por decisión humana. `npm audit --omit=dev` en `agent/` dejó de estar en 0 por primera vez desde AGT-051: aviso crítico en `cross-spawn` 7.0.6 (transitiva de `@modelcontextprotocol/sdk`, usada para lanzar procesos hijo en el transporte stdio) — a diferencia de las vulnerabilidades de `frontend/`, ésta sí cae en la ruta de producción real del servidor MCP, no solo en build-time. Corregido con override a `cross-spawn@7.1.2` en `agent/package.json` (mismo patrón que `piscina`/FID-020), dentro del mismo rango `^7.0.5` que ya declara el SDK, sin tocar su versión. **Verificado**: `npm audit`/`npm audit --omit=dev` en `agent/` → 0 antes-después; `npm --prefix agent test` → 105 tests, 87 passed/0 failed/18 skipped (sin regresión); smoke test del servidor MCP (`node --check` + import real del SDK) sin error; `mvn dependency:tree` confirma Spring sin cambios desde AGT-016. Detalle completo en `AGENT_TASKS.md` (AGT-063, estado `REVIEW`) y `SECURITY.md` (#36). Registrado en `.agent/memory.jsonl` con `addMemory`.
 - [x] **`MapsService` (frontend) sin ningún test propio (AGT-064, renumerada desde AGT-063 al chocar con la sesión concurrente de arriba, que llegó de forma independiente a otro hallazgo real distinto — `cross-spawn` en `agent/`)** — 2026-12-01: rama al día con `main` tras fusionar la sesión concurrente sin conflicto real de código (solo de numeración). De los 10 servicios de frontend sin spec que dejó señalados AGT-061, 9 son wrappers delgados de `HttpClient` sin lógica propia; `MapsService` (225 líneas) es la única excepción real: carga dinámica del script de Google Maps con cacheo, `getCurrentLocation` con fallback de `navigator.geolocation` a la API REST de geolocalización de Google, gestión de un array interno de marcadores, y `geocodeAddress` con su propia resolución/rechazo según el `status` del `Geocoder`. Sin hallazgo de seguridad (no maneja datos de usuario autenticado ni comprobación de rol). 15 tests nuevos (`maps.service.spec.ts`): `loadMapApi` interceptando `document.head.appendChild` para simular `onload`/`onerror` del `<script>` real; `createMap`; `getCurrentLocation` contra `HttpClientTestingModule` real para el fallback (navegador con/sin permiso, sin `geolocation`, fallback que también falla); `addMarker`/`clearMarkers`; `geocodeAddress` (OK/`ZERO_RESULTS`). Dificultad encontrada: Jasmine descarta el objeto que devuelve `callFake` cuando el spy se invoca con `new`, así que el fake de `Geocoder` se reescribió como una función normal (no spy) para que `new` respete el objeto devuelto. **Verificado en este entorno**: `ng test --browsers=ChromeHeadlessCI --include=maps.service.spec.ts` → 15/15; suite completa → **175/175 SUCCESS** (160+15, 0 regresiones); `npx tsc --noEmit` sin errores; `ng build --configuration production` limpio, mismos warnings preexistentes; `npx playwright test --list` → 27/27 en 14 ficheros, sin cambios. No se tocó backend, no hizo falta repetir `mvn test`/`npm --prefix agent test`. Detalle completo en `AGENT_TASKS.md` (AGT-064, estado `REVIEW`).
 
-## Pendiente (por prioridad) — actualizado 2026-12-08
+## Pendiente (por prioridad) — actualizado 2026-12-14
+
+**Sesión de hoy (2026-12-14):** rama ya al día con `main` (`git merge origin/main` → "Already up to date",
+sin commits nuevos desde el cierre de AGT-081 ayer). `npm audit` en `frontend/`/`agent/`/`access-center/`
+tras `npm ci` limpio sin novedad crítica/alta (frontend: 15 moderadas, misma cadena de build ya diferida a
+Angular 22; `agent/`/`access-center/`: 0). `pom.xml`/`mvn dependency:tree` confirman Spring sin cambios
+desde AGT-016/AGT-018. Las dos únicas `TODO` reales (AGT-007 Aiven, AGT-016 Spring Boot/Framework) siguen
+bloqueadas por decisión humana. Se cerró **AGT-082**: `WalletService` (frontend) era el único de los 7
+servicios de `core/services/` sin spec restantes con lógica propia (lee el JWT de `localStorage`, construye
+la URL del pase con `encodeURIComponent`, abre `Browser.open()` de `@capacitor/browser`) — los otros 6
+(`compra`/`favorito`/`movimiento`/`recompensa`/`reserva`/`restaurant`) siguen siendo wrappers triviales de
+`HttpClient` sin lógica que testear. 3 tests nuevos (`wallet.service.spec.ts`): token presente → URL exacta
+y `window.open` llamado; token con caracteres especiales → codificado con `encodeURIComponent`; sin token →
+no abre nada. Tuvo que mockear a nivel de `window.open` (no `Browser.open` directamente) por el mismo motivo
+ya documentado en `geolocation.service.spec.ts`: `@capacitor/browser` expone `Browser` como un Proxy de
+`registerPlugin` que ignora `spyOn` en el objeto. **Verificado en este entorno**: `npx tsc --noEmit` sin
+errores; `ng test` completo → **206/206 SUCCESS** (203+3, sin regresiones); `ng build --configuration
+production` limpio, mismos warnings de siempre; `npx playwright test --list` → 27/27 en 14 ficheros. No se
+tocó backend, no hizo falta `mvn test`. Detalle completo en `AGENT_TASKS.md` (AGT-082, estado `REVIEW`).
+
+🚨 **AGT-007 (Aiven) a solo 7 días del plazo del 21/12/2026** en que el plan Free de MySQL se retira por
+completo (no solo "se apaga por inactividad") — sin decisión registrada en `.agent/decisions.md` ni
+migración visible, pese a cinco avisos consecutivos en este archivo desde AGT-076. Avisado al usuario por
+notificación directa en esta sesión, dado lo ajustado del plazo. El PR #51 sigue abierto (68 días, 82
+tareas, CI en verde en el último commit) sin revisión humana — no se repite el aviso de eso por separado hoy
+(ya escalado varias veces), pero sigue siendo la otra pieza que falta: alguien que lo revise y fusione (o lo
+divida).
 
 **Sesión de hoy (2026-12-08):** la rama llevaba 2 commits de `main` sin incorporar (`#60` eliminar el
 Pasaporte de Sabor, `#61` contraste WCAG AA del panel admin) — `git merge origin/main` limpio, sin
