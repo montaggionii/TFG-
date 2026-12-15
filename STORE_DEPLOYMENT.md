@@ -48,6 +48,17 @@ la preparación de tiendas de nov. 2026.
 | Sign in with Apple (si ofreces login Google) | Apple Developer → Identifiers → Services ID | incluido en el programa |
 | Google OAuth Client ID (login Google) | Google Cloud Console → Credentials | gratis |
 | Twilio (SMS real en producción) | https://www.twilio.com | de pago, con prueba gratuita |
+| Google Wallet (tarjeta con el QR en Android) | https://pay.google.com/business/console + Google Cloud | gratis |
+| Apple Wallet (tarjeta con el QR en iPhone) | Apple Developer → Identifiers → Pass Type IDs | incluido en el programa de Apple |
+
+### Google Wallet (gratis)
+
+La app ofrece «Añadir a Google Wallet» en Android (y en la web de escritorio). El backend firma el enlace con una cuenta de servicio; sin configurar, `GET /api/wallet/google` responde 503 y la app avisa.
+
+1. En Google Cloud, activa la **Google Wallet API** y crea una **cuenta de servicio** con una clave JSON. El JSON se guarda **fuera del repositorio**.
+2. En la [Pay & Wallet Console](https://pay.google.com/business/console), crea la cuenta de emisor (Google Wallet API), apunta el **Issuer ID** y, en «Usuarios», invita al email de la cuenta de servicio.
+3. Mientras la cuenta esté en **modo demo**, el pase solo se puede guardar con las cuentas de Google añadidas como usuarios de prueba en la consola. Para que lo vea cualquier cliente, pide el acceso de publicación en la misma consola.
+4. Variables del backend: `APP_GOOGLE_WALLET_ISSUER_ID`, `APP_GOOGLE_WALLET_KEY_PATH` (ruta al JSON) y, opcionalmente, `APP_GOOGLE_WALLET_LOGO_URL`. Por defecto el logo es `APP_BASE_URL/api/wallet/logo.png`, que es público y debe servirse por HTTPS para que Google lo descargue.
 
 ## Checklist Google Play
 

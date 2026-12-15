@@ -110,6 +110,14 @@ Auditoría real del código (no una checklist genérica). Cada hallazgo indica s
 - **No se pudo verificar en este entorno** (requeriría arrancar `access-center/server.js` real, que importa el runner/proveedor del Agent Layer y abre un puerto): una petición HTTP cruzada de origen real contra ese servidor en marcha recibiendo 403. La función que decide eso es la misma ya probada en servidor real por `approvals-routes.test.mjs`, así que no queda sin cobertura real, pero no es exactamente el mismo proceso.
 - **Estado**: ✅ corregido en `agent/fidelyfood-autonomous`, pendiente de revisión humana. Ver `AGENT_TASKS.md` (AGT-015).
 
+### 18. JWT aceptado como `?token=` en todo `/api/wallet/**` — ✅ ACOTADO
+
+- **Riesgo**: Bajo-medio (un token en la URL puede quedar en logs de proxies e historial del navegador).
+- **Ubicación**: `JwtAuthenticationFilter`.
+- **Problema**: el filtro aceptaba el JWT como parámetro de consulta en cualquier ruta que empezara por `/api/wallet/`, de modo que cualquier endpoint nuevo de Wallet lo heredaba sin quererlo.
+- **Corregido**: solo `GET /api/wallet/pass` (el `.pkpass` de Apple se abre como enlace directo en Safari, que no puede mandar cabeceras) y el stream SSE de puntos admiten `?token=`. `GET /api/wallet/google` exige la cabecera `Authorization`. `GET /api/wallet/logo.png` es público (Google Wallet lo descarga para pintar la tarjeta). Cobertura: `WalletIntegrationTest`.
+- **Pendiente**: el token sigue en la URL para el pase de Apple y el SSE; la alternativa (token de un solo uso y corta duración) no se ha aplicado.
+
 ## Pendientes (no corregidos todavía)
 
 ### 6. Sin revocación de JWT
