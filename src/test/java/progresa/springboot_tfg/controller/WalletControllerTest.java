@@ -11,6 +11,7 @@ import progresa.springboot_tfg.entity.Usuario;
 import progresa.springboot_tfg.exception.BadRequestException;
 import progresa.springboot_tfg.exception.ResourceNotFoundException;
 import progresa.springboot_tfg.exception.WalletNotConfiguredException;
+import progresa.springboot_tfg.service.GoogleWalletService;
 import progresa.springboot_tfg.service.WalletPassService;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,11 +37,14 @@ class WalletControllerTest {
     @Mock
     private WalletPassService walletPassService;
 
+    @Mock
+    private GoogleWalletService googleWalletService;
+
     private WalletController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new WalletController(walletPassService);
+        controller = new WalletController(walletPassService, googleWalletService);
     }
 
     private Authentication authComo(String email) {

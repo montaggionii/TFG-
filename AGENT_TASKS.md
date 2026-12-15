@@ -20,17 +20,17 @@ Pueden editarse a mano respetando el formato. El histórico anterior (FID-001…
 
 Eventos que crean tareas: `npm --prefix agent run event -- issue <n>` (issue de GitHub), `… error backend` (errores del log), `… feature "texto"` (funcionalidad nueva).
 
-**⚠️ 2026-12-11 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
-en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **64
-días**, 79 tareas —, CI en verde en el commit anterior, un merge con `main` ya produjo conflictos reales por
-primera vez el 2026-12-07, ver AGT-074). Incluye vulnerabilidades de seguridad reales ya corregidas
+**⚠️ 2026-12-15 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
+en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **68
+días**, 83 tareas —, un segundo merge real con `main` ocurrió hoy sin conflictos de lógica de producción, solo
+de documentación/tests, ver AGT-083). Incluye vulnerabilidades de seguridad reales ya corregidas
 pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028, AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, entre
 otras). Hace falta revisión/fusión humana del PR #51, no más tareas nuevas — ver
 el aviso en `.agent/tasks.md`.
 **AGT-007 (Aiven) sigue urgente, no solo "pendiente de decisión": el plan Free de MySQL de
-Aiven se retira el 21/12/2026 (10 días desde hoy), sin decisión registrada en `.agent/decisions.md` ni
-migración en marcha — ver el Resultado de AGT-076 y el aviso enviado al usuario el 2026-12-08. Repetido
-hoy en el aviso de esta sesión por la cercanía del plazo.**
+Aiven se retira el 21/12/2026 (6 días desde hoy), sin decisión registrada en `.agent/decisions.md` ni
+migración en marcha — ver el Resultado de AGT-076 y los avisos anteriores (2026-12-08, 2026-12-14).
+Escalado de nuevo hoy, sexto aviso consecutivo, por lo ajustado del plazo (menos de una semana).**
 
 <!-- TASKS:START -->
 
@@ -1395,6 +1395,24 @@ solo el ID (incluidas sus propias referencias internas a "AGT-068").
   **No se pudo verificar en este entorno**: no aplica — esta cobertura no depende de MySQL/backend real, y se ejecutó de principio a fin en este sandbox.
   Con esto, de los 11 servicios señalados por AGT-064 solo quedan sin spec los 6 wrappers triviales (`compra`/`favorito`/`movimiento`/`recompensa`/`reserva`/`restaurant`), ya sin ninguna lógica propia pendiente de cubrir — prioridad aún más baja para una futura sesión.
   **Nota sobre el PR #51**: con este commit, **68 días abierto, 82 tareas acumuladas**. Sigue sin revisión/fusión humana. **AGT-007 (Aiven) ahora a 7 días del plazo del 21/12/2026** (el plan Free de MySQL se retira por completo esa fecha, no solo "se apaga por inactividad"), sin decisión registrada en `.agent/decisions.md` ni migración visible — quinto aviso consecutivo en este archivo (AGT-076, AGT-079, AGT-080, AGT-081, y este). Dado lo ajustado del plazo, esta sesión también lo escala por notificación directa al usuario, no solo aquí.
+
+### AGT-083 · Sincronizar la rama con `main` (PR #63, tarjeta de Google Wallet) y arreglar la rotura de compilación que dejó el merge
+- **ID:** AGT-083
+- **Descripción:** La rama llevaba un commit de diferencia con `main` (`#63 feat(wallet): tarjeta de fidelización con QR en Google Wallet`, fusionado directamente a `main` sin pasar por esta rutina) — el primer paso habitual de cada sesión, `git merge origin/main`, por primera vez desde AGT-074 volvió a producir conflictos reales (no solo de numeración en `AGENT_TASKS.md`/`.agent/tasks.md`, ya esperados): `SECURITY.md` (dos entradas "15" distintas, una de cada lado) y un conflicto add/add en `frontend/src/app/core/services/wallet.service.spec.ts` — ambos lados habían escrito un spec nuevo para `WalletService` el mismo día (AGT-082 en esta rama, probando `addToWallet()`; el PR #63 en `main`, probando una API nueva `disponibles()`/`addToGoogleWallet()`/`addToAppleWallet()`).
+- **Prioridad:** P1
+- **Área:** git/testing
+- **Estado:** REVIEW
+- **Dependencias:** —
+- **Archivos afectados:** `SECURITY.md`, `frontend/src/app/core/services/wallet.service.spec.ts`, `src/test/java/progresa/springboot_tfg/controller/WalletControllerTest.java`.
+- **Criterios de aceptación:** La rama queda al día con `main` sin perder ningún fix de seguridad ya corregido en ninguno de los dos lados; `mvn test`/`ng build`/`npx tsc --noEmit`/`npx playwright test --list` siguen en verde tras el merge.
+- **Tests necesarios:** `mvn test` completo, `ng build --configuration production`, `npx tsc --noEmit`, `npx playwright test --list`, `npx ng test --include='**/wallet.service.spec.ts'`.
+- **Resultado:** Resuelta 2026-12-15 (rutina en la nube). `SECURITY.md`: el merge automático habría dejado dos entradas "15" (ésta y "16"/"17" de esta rama vs. la del PR #63) — resuelto conservando las tres entradas de esta rama (15/16/17) y renumerando la de `main` a "18" (mismo criterio ya usado en FID-020/FID-021/AGT-010/AGT-074 para IDs duplicados por trabajo concurrente), sin perder ningún hallazgo de ningún lado.
+  **`wallet.service.spec.ts`**: el PR #63 reescribió `WalletService` por completo (confirmado leyendo el archivo ya fusionado sin conflicto, `frontend/src/app/core/services/wallet.service.ts`): `addToWallet()` — el único método que probaba el spec de AGT-082 de esta rama — **ya no existe**, sustituido por `disponibles(plataforma, userAgent)` (decide Apple/Google/ambas según plataforma) y `addToAppleWallet()`/`addToGoogleWallet()` (Google pide un enlace firmado al backend, `GET /api/wallet/google`, antes de abrirlo). El spec de AGT-082 quedaría probando un método inexistente tras el merge — se descartó por completo en favor del spec del PR #63 (`git checkout --theirs`), que ya cubre la API real con 5 tests (plataforma por SO nativo, por `User-Agent` en web, enlace de Google Wallet pedido/abierto, 503 propagado si no está configurado, Apple Wallet sin sesión falla en vez de no hacer nada). No se intentó fusionar ambos specs: no tenía sentido conservar tests de un método que ya no existe en el código fusionado.
+  **`WalletControllerTest.java`**: auto-fusionado sin marcas de conflicto, pero dejó de compilar — `WalletController` (ya con la firma nueva de `main`, dos parámetros) rompía la única llamada a su constructor en este test (`new WalletController(walletPassService)`, un solo parámetro, escrito en AGT-062 antes de que existiera `GoogleWalletService`). Arreglo mínimo: se añadió el mock de `GoogleWalletService` que ya faltaba y se pasó al constructor junto con `walletPassService` — los 5 tests existentes (todos sobre `descargarPass`, sin relación con Google Wallet) no cambiaron de contenido, solo volvieron a compilar. El endpoint nuevo (`GET /api/wallet/google`) ya tiene su propia cobertura de integración en `WalletIntegrationTest` (fusionado desde el PR #63, 5 tests: 401 sin token, 503 sin configurar, sin aceptar `?token=`, pase de Apple autenticado por `?token=`, logo público) — no se duplicó aquí.
+  **Verificación real en este entorno**: `mvn compile` → éxito (requirió red, el nuevo `spring-boot-starter-parent` no estaba en caché local — confirmado que `mvn -o compile` fallaba por el parent ausente y `mvn compile` sin `-o` lo resolvía). `mvn test -Dtest='!SpringBootTfgApplicationTests'` → **323/323 passed, 0 failures, 0 errors** (incluidos los tests ya existentes de ambas ramas, sin ninguna regresión del merge). `npm ci` (frontend, limpio) → sin vulnerabilidades críticas/altas nuevas (15 moderadas, misma cadena de build ya diferida). `ng build --configuration production` → limpio, mismos warnings preexistentes (Sass `@import`, presupuesto de 2 componentes, `qrcode` no-ESM). `npx tsc --noEmit` → sin errores. `npx playwright test --list` → **27/27 tests en 14 ficheros**, sin cambios. `npx ng test --browsers=ChromeHeadless --include='**/wallet.service.spec.ts' --watch=false` → **5/5 SUCCESS** (el spec del PR #63 ya fusionado, ejecutado de verdad contra el `WalletService` real, no solo listado).
+  **No se pudo verificar en este entorno** (requeriría backend/frontend/MySQL reales): la descarga real de un `.pkpass`/el enlace de Google Wallet contra certificados/cuenta de servicio reales — ya fuera del alcance de esta tarea (solo sincronizar la rama), y los tests de integración/unitarios que sí corrieron no dependen de esas credenciales reales (`GoogleWalletServiceTest` ya cubre el caso sin cuenta de servicio configurada).
+  **Por qué esta sesión no abrió ninguna tarea de funcionalidad nueva**: la propia nota al inicio de este archivo (y de `.agent/tasks.md`) pide explícitamente no acumular más trabajo sin revisar sobre el PR #51 (69 días abiertos tras este commit). Mantener la rama sincronizada con lo que se fusiona directamente a `main` y sin romper su propia compilación es trabajo de higiene necesario, no una tarea nueva de las que pide esa nota que se eviten — se trató como tal: el único cambio de código de producción de esta sesión es la resolución de un conflicto de merge y el arreglo de una rotura de test que el propio merge causó, nada más.
+  **Nota sobre el PR #51**: con este commit, **69 días abierto, 83 tareas acumuladas**. Sigue sin revisión/fusión humana. **AGT-007 (Aiven) ahora a 6 días del plazo del 21/12/2026**, sin decisión registrada en `.agent/decisions.md` ni migración visible — sexto aviso consecutivo (AGT-076, AGT-079, AGT-080, AGT-081, AGT-082, y este). Escalado de nuevo por notificación directa al usuario dado lo crítico del plazo (menos de una semana).
 
 <!-- TASKS:END -->
 
