@@ -996,7 +996,7 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (67 días, 81 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (69 días, 83 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, AGT-080, entre otras). Escalado por notificación el 2026-12-01
   y de nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**:
@@ -1005,10 +1005,14 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   resuelto de forma automática. **Y otro más (2026-12-09, AGT-077; repetido 2026-12-12, AGT-080)**: dos
   bypasses reales distintos de una capacidad por entorno (`allowGitCommits`, `allowServiceControl`) en la
   propia herramienta de ejecución genérica del agente (`run_command`/`run_maven`/`run_npm`), ya corregidos en
-  esta rama pero sin desplegar como el resto. Cuanto más siga abierto el PR, más alto el riesgo de que una
-  fusión futura pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en
-  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 7 días del plazo del 21/12/2026, sin decisión ni migración visible
-  — quinto aviso consecutivo (2026-12-14): a esta distancia del plazo, sin decisión tomada, la base de
+  esta rama pero sin desplegar como el resto. **Y un segundo merge con conflictos reales (2026-12-15,
+  AGT-083)**: el PR #63 de `main` (Google/Apple Wallet real) dejó, tras resolver los conflictos de
+  `SECURITY.md`/`wallet.service.spec.ts`, un fallo de compilación en `WalletControllerTest.java` que
+  bloqueaba la ejecución de los 328 tests del backend — ya corregido en esta misma sesión, antes de que
+  nadie lo notara en un PR tan grande. Cuanto más siga abierto el PR, más alto el riesgo de que una fusión
+  futura pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en
+  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 6 días del plazo del 21/12/2026, sin decisión ni migración visible
+  — sexto aviso consecutivo (2026-12-15): a esta distancia del plazo, sin decisión tomada, la base de
   datos de producción se retira por completo, no solo se apaga. Escalado de nuevo por notificación.**
 
 ## Agente autónomo (Fase 7) — ACTIVADO
