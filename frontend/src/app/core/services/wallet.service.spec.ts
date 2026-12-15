@@ -1,58 +1,62 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { WalletService } from './wallet.service';
 import { environment } from '../../../environments/environment';
 
-/**
- * @capacitor/browser expone `Browser` como un Proxy (registerPlugin en
- * @capacitor/core, igual que @capacitor/geolocation, ver
- * geolocation.service.spec.ts): su trap `get` genera un wrapper nuevo en
- * cada acceso, así que spyOn(Browser, 'open') no tiene ningún efecto real.
- * La implementación web real (BrowserWeb.open) llama a window.open(url,
- * windowName), así que estos tests mockean ese nivel.
- */
 describe('WalletService', () => {
   let service: WalletService;
+  let http: HttpTestingController;
+
+  const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
+  const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
+  const UA_ESCRITORIO = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36';
 
   beforeEach(() => {
-    localStorage.removeItem('token');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]
     });
     service = TestBed.inject(WalletService);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
+  afterEach(() => http.verify());
+
+  it('ofrece solo Apple Wallet en la app de iOS y solo Google Wallet en Android', () => {
+    expect(service.disponibles('ios', UA_ESCRITORIO)).toEqual(['apple']);
+    expect(service.disponibles('android', UA_ESCRITORIO)).toEqual(['google']);
+  });
+
+  it('en la web decide por el navegador y en escritorio ofrece ambas', () => {
+    expect(service.disponibles('web', UA_IPHONE)).toEqual(['apple']);
+    expect(service.disponibles('web', UA_ANDROID)).toEqual(['google']);
+    expect(service.disponibles('web', UA_ESCRITORIO)).toEqual(['apple', 'google']);
+  });
+
+  it('Google Wallet: pide el enlace al backend y lo abre', async () => {
+    // En la web, @capacitor/browser abre la URL con window.open
+    const abrir = spyOn(window, 'open').and.returnValue(null);
+    const promesa = service.addToGoogleWallet();
+
+    const req = http.expectOne(`${environment.apiUrl}/api/wallet/google`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.url).not.toContain('token=');
+    req.flush({ saveUrl: 'https://pay.google.com/gp/v/save/abc' });
+
+    await promesa;
+    expect(abrir).toHaveBeenCalled();
+    expect(abrir.calls.mostRecent().args[0]).toBe('https://pay.google.com/gp/v/save/abc');
+  });
+
+  it('Google Wallet: propaga el 503 para que la tarjeta muestre el aviso', async () => {
+    const promesa = service.addToGoogleWallet();
+    http.expectOne(`${environment.apiUrl}/api/wallet/google`)
+      .flush({ message: 'no configurado' }, { status: 503, statusText: 'Service Unavailable' });
+    await expectAsync(promesa).toBeRejected();
+  });
+
+  it('Apple Wallet sin sesión iniciada falla en vez de no hacer nada', async () => {
     localStorage.removeItem('token');
-  });
-
-  describe('addToWallet', () => {
-    it('abre la URL del pase con el token de localStorage en la query', async () => {
-      localStorage.setItem('token', 'tok123');
-      const openSpy = spyOn(window, 'open').and.returnValue(null);
-
-      await service.addToWallet();
-
-      expect(openSpy).toHaveBeenCalledWith(`${environment.apiUrl}/api/wallet/pass?token=tok123`, '_blank');
-    });
-
-    it('codifica caracteres especiales del token en la URL (evita romper la query string)', async () => {
-      localStorage.setItem('token', 'a.b+c/d=e&f');
-      const openSpy = spyOn(window, 'open').and.returnValue(null);
-
-      await service.addToWallet();
-
-      const expectedUrl = `${environment.apiUrl}/api/wallet/pass?token=${encodeURIComponent('a.b+c/d=e&f')}`;
-      expect(openSpy).toHaveBeenCalledWith(expectedUrl, '_blank');
-    });
-
-    it('no abre nada si no hay token en localStorage (usuario no autenticado)', async () => {
-      const openSpy = spyOn(window, 'open').and.returnValue(null);
-
-      await service.addToWallet();
-
-      expect(openSpy).not.toHaveBeenCalled();
-    });
+    await expectAsync(service.addToAppleWallet()).toBeRejected();
   });
 });
