@@ -985,6 +985,26 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   test propio. Detalle completo en `AGENT_TASKS.md` (AGT-081).
   **PR #51**: 66 días abierto, 81 tareas acumuladas, sin revisión humana. **AGT-007 (Aiven) a 8 días del
   plazo del 21/12/2026** — cuarto aviso consecutivo.
+- **AGT-082** (P3, frontend/testing) · `REVIEW` — 2026-12-14: rama al día con `main`. Único servicio de
+  `core/services/` con lógica propia (de los 11 señalados por AGT-064) sin test: `WalletService`
+  (`addToWallet()`: token de `localStorage`, `encodeURIComponent` en la URL, `Browser.open()`). 3 tests
+  nuevos en `wallet.service.spec.ts`. `ng test` → 206/206. Detalle en `AGENT_TASKS.md` (AGT-082).
+  **PR #51**: 68 días abierto, 82 tareas acumuladas. **AGT-007 (Aiven) a 7 días del plazo** — quinto aviso.
+- **AGT-083** (P1, git/testing) · `REVIEW` — 2026-12-15: `git merge origin/main` trajo el PR #63 (tarjeta de
+  Google Wallet, fusionado directo a `main` sin pasar por esta rutina) y produjo el primer conflicto real
+  desde AGT-074: `SECURITY.md` (dos entradas "15" — renumerada la de `main` a "18", sin perder ninguna) y
+  `wallet.service.spec.ts` (add/add: el PR #63 reescribió `WalletService` entero, `addToWallet()` — lo único
+  que probaba el spec de AGT-082 de esta rama — ya no existe; se descartó ese spec en favor del de `main`,
+  que ya cubre la API real nueva con 5 tests). El merge automático (sin marca de conflicto) también dejó sin
+  compilar `WalletControllerTest.java` (constructor de `WalletController` con un parámetro nuevo,
+  `GoogleWalletService`, que el test de AGT-062 no pasaba) — arreglado añadiendo el mock que faltaba.
+  Verificado de verdad tras el merge: `mvn test` → **323/323 passed**; `ng build --configuration production`
+  limpio; `npx tsc --noEmit` sin errores; `npx playwright test --list` → 27/27; `ng test` del spec de Wallet
+  ya fusionado → 5/5. Sin tarea de funcionalidad nueva esta sesión (la nota de arriba pide no acumular más
+  sobre el PR #51 sin revisar) — solo higiene de rama: mantenerla sincronizada con lo que se fusiona directo
+  a `main` sin que la propia rama deje de compilar. Detalle completo en `AGENT_TASKS.md` (AGT-083).
+  **PR #51**: 69 días abierto, 83 tareas acumuladas, sin revisión humana. **AGT-007 (Aiven) a 6 días del
+  plazo del 21/12/2026, sin decisión ni migración visible — sexto aviso consecutivo. Menos de una semana.**
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -996,7 +1016,7 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
   `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
   salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (69 días, 83 tareas)**: incluye varias vulnerabilidades de
+- **PR #51 sin revisar desde 2026-10-08 (68 días, 84 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, AGT-080, entre otras). Escalado por notificación el 2026-12-01
   y de nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**:
@@ -1006,14 +1026,17 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   bypasses reales distintos de una capacidad por entorno (`allowGitCommits`, `allowServiceControl`) en la
   propia herramienta de ejecución genérica del agente (`run_command`/`run_maven`/`run_npm`), ya corregidos en
   esta rama pero sin desplegar como el resto. **Y un segundo merge con conflictos reales (2026-12-15,
-  AGT-083)**: el PR #63 de `main` (Google/Apple Wallet real) dejó, tras resolver los conflictos de
-  `SECURITY.md`/`wallet.service.spec.ts`, un fallo de compilación en `WalletControllerTest.java` que
-  bloqueaba la ejecución de los 328 tests del backend — ya corregido en esta misma sesión, antes de que
-  nadie lo notara en un PR tan grande. Cuanto más siga abierto el PR, más alto el riesgo de que una fusión
-  futura pierda un fix así sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en
-  `AGENT_TASKS.md`. **AGT-007 (Aiven) a 6 días del plazo del 21/12/2026, sin decisión ni migración visible
-  — sexto aviso consecutivo (2026-12-15): a esta distancia del plazo, sin decisión tomada, la base de
-  datos de producción se retira por completo, no solo se apaga. Escalado de nuevo por notificación.**
+  AGT-083/AGT-084, dos sesiones concurrentes)**: el PR #63 de `main` (Google/Apple Wallet real) se fusionó
+  directo a `main` sin pasar por esta rutina y, al sincronizar, produjo conflictos reales en
+  `SECURITY.md`/`wallet.service.spec.ts` (resueltos sin pérdida en ambas sesiones, ver AGT-083) y, tras
+  resolverlos, dejó un fallo de compilación en `WalletControllerTest.java` (sin marca de conflicto) que
+  bloqueaba la ejecución de los 328 tests del backend — corregido por ambas sesiones en paralelo;
+  integradas sin pérdida de trabajo, con cobertura adicional de `enlaceGoogleWallet` añadida aparte
+  (AGT-084). Cuanto más siga abierto el PR, más alto el riesgo de que una fusión futura pierda un fix así
+  sin que nadie lo note — ver aviso al inicio del bloque `AGT-xxx` en `AGENT_TASKS.md`. **AGT-007 (Aiven) a
+  6 días del plazo del 21/12/2026, sin decisión ni migración visible — sexto aviso consecutivo
+  (2026-12-15): a esta distancia del plazo, sin decisión tomada, la base de datos de producción se retira
+  por completo, no solo se apaga. Escalado de nuevo por notificación.**
 
 ## Agente autónomo (Fase 7) — ACTIVADO
 2026-09-24: rutina en la nube "FidelyFood - Backlog técnico diario" creada vía `/schedule` (routine `trig_014dcQmXWEEMPUshiQqN5XVU`), diaria a las 09:00 hora de Zurich (07:00 UTC). Corre en un sandbox aislado en la nube (no en el worktree local), trabaja siempre en su propia rama `agent/fidelyfood-autonomous` sobre `montaggionii/TFG-`, sigue las reglas de `.claude/agents/fidelyfood-qa-security.md`, y tiene prohibido explícitamente fusionar a `main` por sí sola — solo deja Pull Requests listos para revisión humana. Panel: https://claude.ai/code/routines/trig_014dcQmXWEEMPUshiQqN5XVU
