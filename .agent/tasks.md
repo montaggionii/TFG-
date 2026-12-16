@@ -80,29 +80,32 @@
 **Sesión de hoy (2026-12-16):** rama ya al día con `main` (0 commits de diferencia en ambos sentidos).
 `npm ci` limpio en `agent/`/`access-center/`/`frontend/` (no existía `node_modules` en este sandbox al
 empezar). `npm audit`/`npm audit --omit=dev` sin novedad crítica/alta: `agent/`/`access-center/` → 0;
-`frontend/` → 18 moderadas (antes 15), confirmado con `npm audit --json` que las 18 cuelgan todas del mismo
-nodo (`@angular-devkit/build-angular`, salto de major) ya diferido desde AGT-019/025/026/034/065/066/082 —
-más avisos nuevos en la misma cadena, no un hallazgo nuevo accionable; `--omit=dev` sigue en 0. `pom.xml`
-confirma Spring Boot sin cambios (`3.2.12`) desde AGT-016/AGT-018. Las dos únicas `TODO` reales (AGT-007
-Aiven, AGT-016 Spring Boot/Framework) siguen bloqueadas por decisión humana explícita, sin cambios. Cerrada
-**AGT-085**: `ReservaService` (frontend), el único de los 5 servicios de `core/services/` sin spec que
-quedaban desde AGT-082 con más de un método — los otros 4 (`compra`/`favorito`/`movimiento`/`recompensa`,
-14-22 líneas, un único método cada uno) quedan de prioridad aún más baja para una sesión futura (`restaurant`
-sigue siendo el fichero huérfano ya señalado en AGT-009/013/017, pendiente de un `git rm` humano, no se le
-añade spec). 7 tests nuevos (`reserva.service.spec.ts`): `crear`/`mias`/`cancelar`/`delRestaurante` y los
-2 estados reales de `cambiarEstado`. Sin hallazgo de seguridad (el servicio solo reenvía peticiones, la
-autorización real ya está en el backend desde AGT-060). **Verificado en este entorno**: `npx tsc --noEmit`
-sin errores; `ng test` completo → **215/215 SUCCESS** (208+7, sin regresiones); `ng build --configuration
-production` limpio, mismos warnings de siempre; `npx playwright test --list` → 27/27 en 14 ficheros. No se
-tocó backend, no hizo falta `mvn test`. Detalle completo en `AGENT_TASKS.md` (AGT-085, estado `REVIEW`).
+`frontend/` → subió de 15 a **18 moderadas** por 3 avisos nuevos (`css-what`/`css-select`/`beasties`,
+`semver`, `glob` — este último en la copia interna de `karma`/`rimraf`, ya deliberadamente fijada en una
+serie antigua por el "compromiso aceptado" documentado en `SECURITY.md`), confirmado con `npm audit --json`
+que las 18 cuelgan todas del mismo nodo (`@angular-devkit/build-angular`/`@angular-eslint/schematics`, salto
+de major) ya diferido desde AGT-019/025/026/034/065/066/082 — sin hallazgo nuevo accionable; `--omit=dev`
+sigue en 0. `pom.xml`/`mvn test` confirman Spring Boot sin cambios (`3.2.12`, **328/328 passed**) desde
+AGT-016/AGT-018. Las dos únicas `TODO` reales (AGT-007 Aiven, AGT-016 Spring Boot/Framework) siguen
+bloqueadas por decisión humana explícita, sin cambios. Cerrada **AGT-085**: `ReservaService` (frontend), el
+único de los 5 servicios de `core/services/` sin spec que quedaban desde AGT-082 con más de un método — los
+otros 4 (`compra`/`favorito`/`movimiento`/`recompensa`, 14-22 líneas, un único método cada uno) quedan de
+prioridad aún más baja para una sesión futura (`restaurant` sigue siendo el fichero huérfano ya señalado en
+AGT-009/013/017, pendiente de un `git rm` humano, no se le añade spec). 7 tests nuevos
+(`reserva.service.spec.ts`): `crear`/`mias`/`cancelar`/`delRestaurante` y los 2 estados reales de
+`cambiarEstado`. Sin hallazgo de seguridad (el servicio solo reenvía peticiones, la autorización real ya
+está en el backend desde AGT-060). **Verificado en este entorno**: `npx tsc --noEmit` sin errores; `ng test`
+completo → **215/215 SUCCESS** (208+7, sin regresiones); `ng build --configuration production` limpio,
+mismos warnings de siempre; `npx playwright test --list` → 27/27 en 14 ficheros. Detalle completo en
+`AGENT_TASKS.md` (AGT-085, estado `REVIEW`).
 
 🚨 **AGT-007 (Aiven) a solo 5 días del plazo del 21/12/2026**, en el que el plan Free de MySQL se retira por
 completo (no solo "se apaga por inactividad") — sin decisión registrada en `.agent/decisions.md` ni
 migración visible, pese a siete avisos consecutivos en este archivo desde AGT-076. Avisado al usuario por
 notificación directa en esta sesión, dado lo crítico ya del plazo. El PR #51 sigue abierto (70 días, 85
-tareas) sin revisión humana — no se repite ese aviso por separado hoy (ya escalado muchas veces), pero sigue
-siendo la pieza que falta para que las vulnerabilidades reales ya corregidas en esta rama lleguen a
-producción.
+tareas, CI en verde en el último commit) sin revisión humana — no se repite ese aviso por separado hoy (ya
+escalado muchas veces), pero sigue siendo la pieza que falta para que las vulnerabilidades reales ya
+corregidas en esta rama lleguen a producción.
 
 **Sesión de hoy (2026-12-14):** rama ya al día con `main` (`git merge origin/main` → "Already up to date",
 sin commits nuevos desde el cierre de AGT-081 ayer). `npm audit` en `frontend/`/`agent/`/`access-center/`
@@ -1032,6 +1035,11 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   a `main` sin que la propia rama deje de compilar. Detalle completo en `AGENT_TASKS.md` (AGT-083).
   **PR #51**: 69 días abierto, 83 tareas acumuladas, sin revisión humana. **AGT-007 (Aiven) a 6 días del
   plazo del 21/12/2026, sin decisión ni migración visible — sexto aviso consecutivo. Menos de una semana.**
+- **Re-verificación** (P0, database) · 2026-12-16: sin tarea de código nueva (`mvn test` 328/328 sin
+  regresión; `npm audit` frontend 15→18 moderadas, las 3 nuevas de la misma categoría ya diferida a un
+  salto de Angular major). Detalle en `AGENT_TASKS.md` (AGT-007).
+  **PR #51**: 69 días abierto, 84 tareas acumuladas, sin revisión humana. **AGT-007 (Aiven) a 5 días del
+  plazo del 21/12/2026, sin decisión ni migración visible — séptimo aviso consecutivo.**
 
 **Pendientes sin tarea `AGT-xxx` propia** (no son trabajo de código, o ya se decidió no abrirlas como tal):
 - Inestabilidad del alias de dominio de Vercel: fusionar a `main` no siempre promueve el nuevo despliegue
@@ -1039,11 +1047,12 @@ humana puntual), sin ningún trabajo nuevo que hacer en el código:
   toque frontend.
 - Secretos de producción (`APP_JWT_SECRET`, `DB_PASSWORD`) vistos en capturas de la consola de Render:
   rotarlos si alguna captura salió del equipo.
-- `npm ci` en el frontend: 12 vulnerabilidades (0 críticas, 0 altas) tras AGT-073 (2026-12-06). Las
-  restantes (`terser`, `uuid`, `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `glob`, `rimraf`,
-  `@angular/build`, `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un
-  salto a Angular 22, decisión humana pendiente.
-- **PR #51 sin revisar desde 2026-10-08 (68 días, 84 tareas)**: incluye varias vulnerabilidades de
+- `npm ci` en el frontend: 18 vulnerabilidades (0 críticas, 0 altas) a 2026-12-16 (subió de 15 tras 3 avisos
+  nuevos: `css-what`/`css-select`/`beasties`, `semver`, `glob`). Todas (incluidas `terser`, `uuid`,
+  `webpack-dev-server`, `sockjs`, `karma`/`karma-jasmine`, `rimraf`, `@angular/build`,
+  `@angular-devkit/build-webpack`) siguen diferidas desde FID-019/FID-020 — requieren un salto a Angular 22,
+  decisión humana pendiente.
+- **PR #51 sin revisar desde 2026-10-08 (69 días, 84 tareas)**: incluye varias vulnerabilidades de
   seguridad reales ya corregidas en código pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028,
   AGT-032, AGT-038, AGT-051, AGT-063, AGT-077, AGT-080, entre otras). Escalado por notificación el 2026-12-01
   y de nuevo el 2026-12-05 (sin respuesta humana todavía). **Nuevo motivo de aviso (2026-12-07, AGT-074)**:
