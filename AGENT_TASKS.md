@@ -20,9 +20,9 @@ Pueden editarse a mano respetando el formato. El histórico anterior (FID-001…
 
 Eventos que crean tareas: `npm --prefix agent run event -- issue <n>` (issue de GitHub), `… error backend` (errores del log), `… feature "texto"` (funcionalidad nueva).
 
-**⚠️ 2026-12-15 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
-en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **68
-días**, 84 tareas —, un segundo merge real con `main` (tras AGT-074) trajo el PR #63 de Google/Apple Wallet:
+**⚠️ 2026-12-16 (actualizado; nota original 2026-11-16): todas las tareas de abajo salvo AGT-007/AGT-016 están
+en `REVIEW`, acumuladas en el PR #51 (`agent/fidelyfood-autonomous` → `main`, abierto desde 2026-10-08 — **70
+días**, 85 tareas —, un segundo merge real con `main` (tras AGT-074) trajo el PR #63 de Google/Apple Wallet:
 conflictos reales en `SECURITY.md`/`wallet.service.spec.ts` (sin pérdida de hallazgos a ningún lado) y, tras
 resolverlos, una rotura de compilación de toda la suite de tests del backend (`WalletControllerTest.java`
 contra el constructor nuevo de `WalletController`) — ver AGT-083/AGT-084, corregido por dos sesiones
@@ -32,9 +32,9 @@ reales ya corregidas pero no desplegadas (AGT-011, AGT-015, AGT-023, AGT-028, AG
 AGT-063, AGT-077, entre otras). Hace falta revisión/fusión humana del PR #51, no más tareas nuevas — ver el
 aviso en `.agent/tasks.md`.
 **AGT-007 (Aiven) sigue urgente, no solo "pendiente de decisión": el plan Free de MySQL de
-Aiven se retira el 21/12/2026 (6 días desde hoy), sin decisión registrada en `.agent/decisions.md` ni
-migración en marcha — ver el Resultado de AGT-083 y los avisos anteriores (2026-12-08, 2026-12-14). Escalado
-de nuevo hoy, sexto aviso consecutivo, por lo ajustado del plazo (menos de una semana).**
+Aiven se retira el 21/12/2026 (5 días desde hoy), sin decisión registrada en `.agent/decisions.md` ni
+migración en marcha — ver el Resultado de AGT-083 y los avisos anteriores (2026-12-08, 2026-12-14, 2026-12-15). Escalado
+de nuevo hoy, séptimo aviso consecutivo, por lo ajustado del plazo (menos de una semana, y bajando).**
 
 <!-- TASKS:START -->
 
@@ -1441,6 +1441,25 @@ solo el ID (incluidas sus propias referencias internas a "AGT-068").
 
   **Aviso sobre el PR #51**: con este commit, **68 días abierto, 84 tareas acumuladas**, siguen pendientes de revisión/fusión humana. **AGT-007 (Aiven) sigue sin decisión registrada en `.agent/decisions.md`, a 6 días del plazo de retirada del 21/12/2026** — sexto aviso consecutivo (AGT-076/079/080/081/082/083 y este). Escalado también por notificación directa al usuario en esta sesión, dado lo crítico del plazo.
   **Nota sobre el PR #51**: con este commit, **69 días abierto, 83 tareas acumuladas**. Sigue sin revisión/fusión humana. **AGT-007 (Aiven) ahora a 6 días del plazo del 21/12/2026**, sin decisión registrada en `.agent/decisions.md` ni migración visible — sexto aviso consecutivo (AGT-076, AGT-079, AGT-080, AGT-081, AGT-082, y este). Escalado de nuevo por notificación directa al usuario dado lo crítico del plazo (menos de una semana).
+
+### AGT-085 · `ReservaService` (frontend) sin ningún test propio
+
+- **ID:** AGT-085
+- **Descripción:** De los servicios de `core/services/` sin spec señalados desde AGT-061/064/067/082, solo quedaban wrappers delgados de `HttpClient` sin lógica propia que testear. `ReservaService` (47 líneas, 5 métodos: `crear`/`mias`/`cancelar`/`delRestaurante`/`cambiarEstado`) era el único que quedaba de ese grupo con más de un método — el resto (`compra`/`favorito`/`movimiento`/`recompensa`, 14-22 líneas) son un único método cada uno, prioridad aún más baja.
+- **Prioridad:** P3
+- **Área:** frontend/testing
+- **Estado:** REVIEW
+- **Dependencias:** —
+- **Archivos afectados:** `frontend/src/app/core/services/reserva.service.spec.ts` (nuevo).
+- **Criterios de aceptación:** Cada uno de los 5 métodos de `ReservaService` tiene al menos un test que fija la URL, el verbo HTTP y el body exactos. Sin regresión en el resto de la suite.
+- **Tests necesarios:** `npx ng test` completo, `npx tsc --noEmit`, `ng build --configuration production`, `npx playwright test --list`.
+- **Resultado:** Resuelta 2026-12-16 (rutina en la nube). Rama ya al día con `main` (0 commits de diferencia en ambos sentidos). Reconfirmadas sin cambios las dos únicas `TODO` reales: `npm audit`/`npm audit --omit=dev` en `agent/`/`access-center/` → 0; en `frontend/` → 18 moderadas (0 críticas/altas), todas en la misma cadena de `@angular-devkit/build-angular` ya diferida a un salto de major (AGT-019/025/026/034/065/066/082), confirmado con `npm audit --json` que las 18 cuelgan todas de ese único nodo — sin hallazgo nuevo accionable; `pom.xml`/`spring-boot-starter-parent` sigue en `3.2.12`, sin cambios desde AGT-016. Sin ningún commit nuevo en `main` que auditar. Sin vulnerabilidad real encontrada ni código de autorización nuevo que revisar, se retomó la línea de cobertura de baja prioridad que dejaron abiertas AGT-061/064/067/082 (servicios de frontend sin spec): de los 5 que quedaban (`compra`/`favorito`/`movimiento`/`recompensa`/`reserva`), `ReservaService` es el único con más de un método — los otros 4 son un único método de `HttpClient` cada uno. 7 tests nuevos (`reserva.service.spec.ts`, mismo patrón que `canje.service.spec.ts`): `crear` (body completo y sin el campo opcional `notas`), `mias`, `cancelar` (POST sin body), `delRestaurante`, y `cambiarEstado` con los dos estados reales que acepta (`CONFIRMED`/`CANCELLED`). Sin hallazgo de seguridad: el servicio no decide autorización, solo reenvía peticiones — la autorización real ya está cubierta en el backend (`ReservaController`/`ReservaService`, AGT-060).
+
+  **Verificado en este entorno**: `npx ng test --browsers=ChromeHeadlessCI --watch=false --include='**/reserva.service.spec.ts'` → 7/7 SUCCESS; suite completa → **215/215 SUCCESS** (208+7, 0 regresiones); `npx tsc --noEmit` sin errores; `ng build --configuration production` limpio, mismos warnings preexistentes (Sass `@import` deprecado, presupuesto de `admin-clients`/`restaurante-detalle` ya excedido antes de este cambio, módulo `qrcode` no-ESM); `npx playwright test --list` → 27/27 en 14 ficheros, sin cambios. No se tocó backend/`agent`/`access-center`, no hizo falta repetir `mvn test`/`npm --prefix agent test`.
+
+  **No se pudo verificar en este entorno**: una petición HTTP real contra un backend en marcha (el servicio solo reenvía, sin lógica propia que dependa de datos reales).
+
+  🚨 **AGT-007 (Aiven) a solo 5 días del plazo del 21/12/2026** (el plan Free de MySQL se retira por completo, no solo se apaga por inactividad) — séptimo aviso consecutivo desde AGT-076, sin decisión registrada en `.agent/decisions.md` ni migración visible. Escalado de nuevo al usuario por notificación directa en esta sesión, dado lo crítico ya del plazo (menos de una semana, y bajando). **Nota sobre el PR #51**: con este commit, **70 días abierto, 85 tareas acumuladas**, CI en verde, sigue sin ninguna revisión/fusión humana — no se repite el aviso por separado hoy (ya escalado muchas veces), pero sigue siendo la pieza que falta para que las vulnerabilidades reales ya corregidas en esta rama (login social, SMS/OTP, mass assignment de puntos, CSRF, fuga de token XSRF, entre otras) lleguen a producción.
 
 <!-- TASKS:END -->
 
